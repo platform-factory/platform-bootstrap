@@ -47,7 +47,7 @@ That's the reasoning behind four layers instead of one Terraform root:
 | Layer | Owns | Cost to leave running | Torn down between sessions? |
 |---|---|---|---|
 | `0-foundation` | GCP project, enabled APIs, the Terraform state bucket | ~$0 | No — stays up |
-| `1-network` | VPC, subnet, baseline firewall, Cloud NAT, the Tailscale subnet-router jump box, and a gated VPN gateway/tunnels/BGP to a peer network | ~$5/month, effectively all of it Cloud NAT (one attached VM between sessions); the e2-micro jump box is free-tier, and the VPN adds an hourly cost only if `enable_vpn` is true | No — stays up |
+| `1-network` | VPC, subnet, baseline firewall, Cloud NAT, the Tailscale subnet-router jump box, and a gated VPN gateway/tunnels/BGP to a peer network, Private Services Access, and (since M3) the edge's DNS zones, addresses, proxy-only subnet, certificate, Cloud Armor policy and alert policy | ~$5/month, effectively all of it Cloud NAT (one attached VM between sessions); the e2-micro jump box is free-tier, and the VPN adds an hourly cost only if `enable_vpn` is true | No — stays up |
 | `2-cluster` | The regional GKE cluster (private nodes, DNS-based control-plane endpoint) and its node pool | ~$0.50/hr while it exists (regional control-plane fee + on-demand nodes) | Yes |
 | `3-argocd` | Argo CD itself, running on the cluster | Free (rides on 2-cluster) | Yes, alongside 2-cluster |
 
@@ -282,7 +282,8 @@ root plus one child Application per file in that directory, all
 > (closed 2026-10-31) replaced Crossplane with Config Connector fed by Helm
 > charts only the platform renders (ADR-0017). The engine's Google identity
 > is now `config-connector@`, created in layer 0 with one Workload Identity
-> binding and no role binding; its permissions are the custom roles in
+> binding and no role binding; its permissions are four custom roles, plus
+> the built-in `roles/compute.viewer`, listed in
 > [platform-roles](https://github.com/platform-factory/platform-roles).
 > Where the steps below name Crossplane, a Composition, an XR, a managed
 > resource or the `crossplane-provider-gcp` account, they describe the old
@@ -495,9 +496,9 @@ terraform -chdir=layers/1-network output -raw jumpbox_tailscale_up_command
 
 Then **approve the new `10.60.0.0/16` subnet route in the Tailscale admin
 console**. Advertising is not enough; peers cannot use it until it is approved.
-This was **not done** on 2026-09-16, so the PSA range is not yet reachable from
-the tailnet; nothing in the cluster depends on it, and the C-07 database proof
-was taken from a probe pod inside the namespace instead.
+This was **not done** on 2026-09-16, so the PSA range was not then reachable
+from the tailnet; nothing in the cluster depended on it, and the C-07 database
+proof was taken from a probe pod inside the namespace instead.
 
 **H. Park between sessions.** From the first Database claim onward,
 `./scripts/cycle.sh park` after every `down`. It sets `activationPolicy: NEVER`
@@ -549,8 +550,9 @@ covered by one NAT gateway and the jump box needs egress on the cluster's off
 days. Cloud NAT allows all outbound traffic. M3 turned on FQDN network policy
 in `2-cluster` (`gke.tf`), so egress can be limited inside the cluster by
 policy (C-14); no rule in this layer restricts it. This VPN section covers
-only the inbound site-to-site connection, and ADR-0011 superseded it for user access — `enable_vpn` stays false and the
-tailnet carries that traffic instead.
+only the inbound site-to-site connection, and ADR-0011 superseded it for
+user access — `enable_vpn` stays false and the tailnet carries that traffic
+instead.
 
 ## Teardown (cost control between sessions)
 
@@ -816,13 +818,14 @@ cluster is down.
 Once `3-argocd` finishes, Terraform stops managing what runs inside the
 cluster. Everything from that point on — application workloads, namespaces
 beyond `argocd`'s own, Gateway API routes, Kyverno policies, anything else
-`platform-config`'s Argo CD Applications declare — is GitOps's job, synced by Argo CD from that
-repo, not applied by `terraform apply` here. That split is the point of
-layer 0: get just enough running that GitOps can take over, then stop. What
-Terraform keeps is the crossing: identity and reachability for a new
-platform capability, declared and bundled per layer (ADR-0016 §7). Since M3
-that includes the edge's DNS zones and wildcard records (`1-network/dns.tf`):
-the names persist, so they are Terraform's, not GitOps's.
+`platform-config`'s Argo CD Applications declare — is GitOps's job, synced
+by Argo CD from that repo, not applied by `terraform apply` here. That split
+is the point of layer 0: get just enough running that GitOps can take over,
+then stop. What Terraform keeps is the crossing: identity and reachability
+for a new platform capability, declared and bundled per layer (ADR-0016 §7).
+Since M3 that includes the edge's DNS zones and wildcard records
+(`1-network/dns.tf`): the names persist, so they are Terraform's, not
+GitOps's.
 
 ## Posture
 
@@ -841,8 +844,8 @@ access.
   redis, and Crossplane's three component images and its provider packages —
   went through Artifact Registry remote repositories
   (`0-foundation/registry.tf`) over Private Google Access. Crossplane's
-  package manager pulled with its own
-  pod identity rather than the node's, so `0-foundation/iam.tf` still grants
+  package manager pulled with its own pod identity rather than the node's,
+  so `0-foundation/iam.tf` still grants
   `artifactregistry.reader` to its Kubernetes service account directly
   through Workload Identity — no pull secret, no key. That leaves one
   expected internet egress path for the cluster: Argo CD's git traffic to
@@ -928,8 +931,9 @@ session runs.
 **The GitOps engine's identity is `config-connector@`.** Layer 0 creates it
 with one Workload Identity binding, for `cnrm-system/cnrm-controller-manager`,
 and no role binding (`layers/0-foundation/iam.tf`); platform-config's
-`config-connector/configconnector.yaml` names it, and its roles are the custom
-roles in [platform-roles](https://github.com/platform-factory/platform-roles).
+`config-connector/configconnector.yaml` names it, and its permissions are four
+custom roles, plus the built-in `roles/compute.viewer`, listed in
+[platform-roles](https://github.com/platform-factory/platform-roles).
 The old Crossplane identity, `crossplane-provider-gcp`, is still declared in
 the same file with its built-in admin roles and five Workload Identity
 bindings. Nothing in platform-config's `apps/` uses it on `main`; its removal
@@ -940,8 +944,9 @@ each on 2026-10-31: layer 0 gained the `certificatemanager` and `dns` APIs (2
 added); layer 1 gained the edge's DNS zones and wildcard records, its
 addresses, a proxy-only subnet, the certificate with its DNS authorization
 and map, the Cloud Armor policy and an alert policy (14 added); layer 2's
-Dataplane V2, Gateway API channel and FQDN network policy rode the rebuild. `cycle.sh down` now drains
-what Gateways made before it destroys the cluster (`b4bfa1d`)
+Dataplane V2, Gateway API channel and FQDN network policy rode the rebuild.
+`cycle.sh down` now drains what Gateways made before it destroys the cluster
+(`b4bfa1d`)
 ([M3 build log](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/build-log/m3-approval-boundary.md)).
 
 **M2b (closed 2026-10-31).** One additive change to the Terraform and the
@@ -949,10 +954,13 @@ script (`e7e180c`): layer 0 gained the `config-connector` service account and
 the Cloud Asset API, and `cycle.sh` learned to run on both engines
 ([M2b build log](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/build-log/m2b-engine-swap.md)).
 
-**Still open here:** codifying or disabling the two APIs enabled by hand in
-M2 (`cloudidentity`, `policytroubleshooter`; `cloudasset` is now in layer 0);
-the tailnet route for the PSA range (Runbook step 5G); removing the
-Crossplane identity (#27).
+**Open items as last recorded (not re-checked on 2026-11-28):** codifying or
+disabling the two APIs enabled by hand in M2 (`cloudidentity`,
+`policytroubleshooter`; neither is in layer 0, and whether they are still
+enabled was not read; `cloudasset` is now in layer 0); the tailnet route for
+the PSA range (Runbook step 5G, not done on 2026-09-16, not re-checked
+since). Open and checked on 2026-11-28: removing the Crossplane identity
+(#27).
 
 ### M2, as recorded on 2026-09-17
 
