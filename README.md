@@ -19,7 +19,7 @@ Three things are true about a reference build like this one:
    far more often than a VPC does, and it lives in the GitOps repos
    (`platform-config` and friends), where CODEOWNERS assigns ownership
    per path — security can own the policy folders while platform owns the
-   Compositions — all synced continuously by Argo CD. Terraform's job is to
+   charts — all synced continuously by Argo CD. Terraform's job is to
    get *just enough* running that Argo CD can take over: a project, a
    network, a cluster, and Argo CD itself. That's it. Hence "layer 0" —
    everything above it is a different system's job.
@@ -58,6 +58,12 @@ jump box itself is free: one non-preemptible e2-micro plus 30 GB standard
 disk in us-central1 is inside Google's always-free tier
 (`layers/1-network/jumpbox.tf`, verified 2026-08-20).
 
+Both figures in the table are list-price arithmetic, not measurements, and
+both predate M3. The `2-cluster` hourly figure was written on 2026-08-06 and
+the `1-network` monthly one on 2026-09-21. Neither counts what M3 added to
+`1-network` on 2026-10-31 (DNS zones, reserved addresses, a certificate, a
+Cloud Armor policy) or the load balancers its Gateways create.
+
 Each layer is applied and destroyed independently, with its own Terraform
 state. Each layer reads facts it needs from the layer directly below it via
 `terraform_remote_state` (project id, region, network name, cluster
@@ -66,9 +72,12 @@ of reaching back more than one hop — see each layer's `providers.tf`.
 
 ## Mechanism
 
-An editable diagram of everything below, as deployed, lives in
+An editable diagram of the layers as deployed when it was last changed, on
+2026-08-27, lives in
 [`docs/architecture/`](docs/architecture/) (`.drawio` source plus a rendered
-PNG).
+PNG). It predates M2, so it does not show what later milestones added, such
+as Private Services Access, the engine's identity or M3's edge in
+`1-network`.
 
 
 - **State.** All four layers' state lives in one GCS bucket
@@ -269,6 +278,18 @@ root plus one child Application per file in that directory, all
 
 ### 5. M2 — bringing up the paved road on an already-bootstrapped project
 
+> **Dated 2026-11-28: this step list is M2's, on the Crossplane engine.** M2b
+> (closed 2026-10-31) replaced Crossplane with Config Connector fed by Helm
+> charts only the platform renders (ADR-0017). The engine's Google identity
+> is now `config-connector@`, created in layer 0 with one Workload Identity
+> binding and no role binding; its permissions are the custom roles in
+> [platform-roles](https://github.com/platform-factory/platform-roles).
+> Where the steps below name Crossplane, a Composition, an XR, a managed
+> resource or the `crossplane-provider-gcp` account, they describe the old
+> engine. Its history is in the
+> [M2b build log](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/build-log/m2b-engine-swap.md) and on
+> platform-config's `crossplane` branch.
+
 M2 adds tenants, a real Cloud SQL database and Google-Group RBAC. None of that
 is reachable by a single `terraform apply`, and the order below is not a
 preference — each step is a hard prerequisite of the one after it. This is the
@@ -358,11 +379,12 @@ broken binding.
 
 **B. `0-foundation` — the M2 identity and API surface.** Uncomment
 `gke_security_group` in `terraform.tfvars` now that the group exists, then plan
-and apply. This adds the Crossplane provider Google service account, its five
-Workload Identity bindings, its project roles (including the conditioned
-`projectIamAdmin`), `roles/container.clusterViewer` for the umbrella group, and
-the `sqladmin` / `servicenetworking` APIs. On 2026-09-16 that was 14 added, 0
-changed, 0 destroyed.
+and apply. On 2026-09-16 this added the Crossplane provider Google service
+account, its five Workload Identity bindings, its project roles (including the
+conditioned `projectIamAdmin`), `roles/container.clusterViewer` for the
+umbrella group, and the `sqladmin` / `servicenetworking` APIs: 14 added, 0
+changed, 0 destroyed. That account was the engine's identity until M2b; layer 0
+still declares it, and nothing in platform-config's `apps/` uses it on `main`.
 
 **C. `1-network` — Private Services Access. Do not skip this even though
 `1-network` is a persistent layer, and generate its plan only now.** Two
@@ -455,8 +477,10 @@ gcloud sql users create svc-hello@platform-factory-ref.iam \
 
 The symptom that tells you it is missing is in the application log:
 `FATAL: password authentication failed for user "svc-hello@platform-factory-ref.iam"`.
-Count this as a manual intervention every time; it is what a provider bump in
-M4 is meant to remove.
+Count this as a manual intervention every time on Crossplane. Config Connector
+creates the IAM user itself: M2b's scratch tenant got its database user and
+its GRANT Job with no such step on 2026-10-29
+([M2b build log](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/build-log/m2b-engine-swap.md)).
 
 **G. Re-advertise the tailnet routes.** The PSA range is a fourth entry in
 `private_ranges` and an already-joined jump box does not pick it up:
@@ -522,22 +546,27 @@ Google-side public IPs to configure as peer addresses on the UniFi gateway.
 NAT, which lives here in `1-network/nat.tf` — it moved out of `2-cluster` on
 2026-08-20 when the jump box arrived, because a subnet's ranges can only be
 covered by one NAT gateway and the jump box needs egress on the cluster's off
-days. NAT today allows all outbound traffic indiscriminately; FQDN-based
-egress restriction on top of it arrives with the fuller M3 egress-control
-work. This VPN section covers only the inbound site-to-site connection, and
-ADR-0011 superseded it for user access — `enable_vpn` stays false and the
+days. Cloud NAT allows all outbound traffic. M3 turned on FQDN network policy
+in `2-cluster` (`gke.tf`), so egress can be limited inside the cluster by
+policy (C-14); no rule in this layer restricts it. This VPN section covers
+only the inbound site-to-site connection, and ADR-0011 superseded it for user access — `enable_vpn` stays false and the
 tailnet carries that traffic instead.
 
 ## Teardown (cost control between sessions)
 
 The regional control-plane fee plus three on-demand `e2-standard-4` nodes
 runs roughly **$0.50/hr** while `2-cluster` exists — real money if left
-running, still small in absolute terms because of the rhythm below.
+running, still small in absolute terms because of the rhythm below. That
+figure is list-price arithmetic written on 2026-08-06, before M3's edge
+existed: it leaves out the load balancers, Cloud Armor, the DNS zones and the
+certificate, and any Cloud SQL instance while it is awake. It is not a
+measured cost.
 Destroy in the reverse order you applied, and stop at `2-cluster` —
 `1-network` and `0-foundation` both stay up on purpose (the VPN connection
 in particular is exactly the thing that shouldn't be rebuilt every session
 — see "Why" above) and, with `enable_vpn` false, cost about **$5/month**
-idle, effectively all of it Cloud NAT:
+idle, effectively all of it Cloud NAT (list price, checked 2026-08-20,
+before M3 added the edge to `1-network`):
 
 ```
 cd layers/3-argocd
@@ -586,8 +615,8 @@ things the manual version can't:
    Argo CD Application — the root and each child it creates from
    `platform-config` — to report `Synced`/`Healthy`. Every one, not just
    the root: Argo CD stopped counting child Applications toward a parent's
-   health in 1.8, so a root-only check can pass while Crossplane underneath
-   it is still failing.
+   health in 1.8, so a root-only check can pass while a child Application
+   underneath it is still failing.
 
 **What changed for M3.** `down` first removes what Gateways made, because a
 cluster destroy tells nobody to clean up: the forwarding rules would stay on
@@ -597,10 +626,11 @@ GKE's NEG annotation from the Services, and waits up to
 `EDGE_DRAIN_TIMEOUT_SECONDS` for the cloud to show none left. If any remain it
 stops, with the names, before destroying anything.
 
-**What changed for M2b.** The engine swap (ADR-0017) is tested forward to
+**What changed for M2b.** The engine swap (ADR-0017) was tested forward to
 Config Connector and back to Crossplane with this one script, because this
-repo is not selected by branch. So every change to it stays additive and reads
-the same on both engines, and `scripts/test-cycle.sh` feeds its new functions
+repo is not selected by branch. M2b closed on 2026-10-31 with Config Connector
+on `main`. Every change to the script stayed additive and reads the same on
+both engines, and `scripts/test-cycle.sh` feeds its new functions
 Application lists in both shapes, at the desk. `up` now also:
 
 - **waits for every tenant**, not only every Application. It counts the tenant
@@ -658,6 +688,17 @@ inflate the count. Don't edit the numbers by hand.
 > only be claimed under automated sync.
 
 ### Durable resources and the rebuild (M2, ADR-0015)
+
+> **Dated 2026-11-28: written for M2, on Crossplane.** The three rules and the
+> script hold on Config Connector, which acquires an existing cloud resource
+> by its name. M2b's return build (cycle 7, 2026-10-29) recorded adopted 5,
+> re-created 0, and the engine's own `cloudsql.instances.update` woke both
+> parked instances. `park` and the adoption check find resources by the same
+> `system` label, which on Config Connector sits in the `metadata.labels` of
+> each `ArtifactRegistryRepository` and `SQLInstance`.
+> Where this section says Crossplane, a Composition, a claim XR or
+> `crossplane.io/external-name`, it describes the old engine
+> ([M2b build log](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/build-log/m2b-engine-swap.md)).
 
 Through M1, "rebuild from empty" was literally true: nothing running in the
 cluster had created anything outside it, so a teardown left a clean slate and
@@ -774,13 +815,14 @@ cluster is down.
 
 Once `3-argocd` finishes, Terraform stops managing what runs inside the
 cluster. Everything from that point on — application workloads, namespaces
-beyond `argocd`'s own, Gateway API routes, Kyverno policies, External
-Secrets Operator wiring, DNS records, anything else `platform-config`'s
-Argo CD Applications declare — is GitOps's job, synced by Argo CD from that
+beyond `argocd`'s own, Gateway API routes, Kyverno policies, anything else
+`platform-config`'s Argo CD Applications declare — is GitOps's job, synced by Argo CD from that
 repo, not applied by `terraform apply` here. That split is the point of
 layer 0: get just enough running that GitOps can take over, then stop. What
 Terraform keeps is the crossing: identity and reachability for a new
-platform capability, declared and bundled per layer (ADR-0016 §7).
+platform capability, declared and bundled per layer (ADR-0016 §7). Since M3
+that includes the edge's DNS zones and wildcard records (`1-network/dns.tf`):
+the names persist, so they are Terraform's, not GitOps's.
 
 ## Posture
 
@@ -794,17 +836,20 @@ ADR-0011 — the `authorized_networks` allowlist was removed, not tightened),
 on-demand (not Spot) nodes, and a Tailscale subnet router for private-range
 access.
 
-- **Image plane (ADR-0010).** All image pulls — Argo CD's own image, dex,
-  redis, and (since `platform-config`'s app-of-apps landed) Crossplane's
-  three component images and its provider packages — go through Artifact
-  Registry remote repositories (`0-foundation/registry.tf`) over Private
-  Google Access, not the public internet. Crossplane's package manager pulls
-  with its own pod identity rather than the node's, so `0-foundation/iam.tf`
-  grants `artifactregistry.reader` to its Kubernetes service account
-  directly through Workload Identity — no pull secret, no key. That leaves exactly one internet egress path for the cluster:
-  Argo CD's git traffic to GitHub (pulling `platform-config`) over Cloud
-  NAT. M3's FQDN-based egress work formalizes that single pinhole; it
-  doesn't need to add a new one.
+- **Image plane (ADR-0010).** Image pulls ride the Google-API path, not the
+  public internet (C-23). Through M2 every pull — Argo CD's own image, dex,
+  redis, and Crossplane's three component images and its provider packages —
+  went through Artifact Registry remote repositories
+  (`0-foundation/registry.tf`) over Private Google Access. Crossplane's
+  package manager pulled with its own
+  pod identity rather than the node's, so `0-foundation/iam.tf` still grants
+  `artifactregistry.reader` to its Kubernetes service account directly
+  through Workload Identity — no pull secret, no key. That leaves one
+  expected internet egress path for the cluster: Argo CD's git traffic to
+  GitHub (pulling `platform-config`) over Cloud NAT. On the Config Connector
+  cluster, M3 re-read the NAT log on 2026-10-31: 209 of 210 entries went to
+  GitHub on 443, one was a test probe, and none went to a public registry
+  (C-23, [M3 build log](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/build-log/m3-approval-boundary.md)).
 - **Dedicated node identity.** Nodes run as a purpose-built service account
   (`0-foundation/iam.tf`), never the default Compute Engine service
   account — least-privilege (exactly `container.defaultNodeServiceAccount`
@@ -819,9 +864,11 @@ Deliberate exceptions, where this build stops short of full corp-real:
   restriction — `3-argocd` doesn't expose one yet. A real corp environment
   would put one behind SSO/an identity-aware proxy, not a bare public
   Service; that's follow-on work, not a gap this build papers over.
-- **Egress isn't locked down.** Cloud NAT allows all outbound traffic
-  indiscriminately today. FQDN-based egress restriction is the M3
-  egress-control work, deliberately not this milestone's job.
+- **Egress isn't locked down at the NAT.** Cloud NAT allows all outbound
+  traffic. M3 turned on FQDN network policy in `2-cluster` and graded C-14,
+  "FQDN egress policy is available where the design assumes it", HELD; what
+  a namespace may reach is then policy in `platform-config`, not a rule in
+  this repo.
 
 ## Where does my change go?
 
@@ -831,8 +878,8 @@ Two questions decide where any new thing belongs:
    or `1-network`. Dies with the cluster → `2-cluster` or `3-argocd`.
 2. **Is it platform floor, or a product of the platform?** Only the floor
    belongs in this repo at all. Anything a team or workload consumes arrives
-   through the paved road (Crossplane claims via `platform-config`), never
-   through `terraform apply` here.
+   through the paved road (claims and tenant files, rendered by
+   `platform-config`'s charts), never through `terraform apply` here.
 
 | You want to add… | It goes… | Because… |
 |---|---|---|
@@ -840,9 +887,9 @@ Two questions decide where any new thing belongs:
 | Cloud NAT | `1-network/nat.tf` | It serves the whole subnet, not just nodes — the jump box needs egress on days the cluster doesn't exist, and two gateways can't cover the same ranges, so it persists. Exists because nodes are private (ADR-0009's corp-real posture); as of ADR-0010 its only real cluster-side consumer is Argo CD's git egress to GitHub, since images no longer need it. |
 | Images from a new external registry | An Artifact Registry remote repo in `0-foundation/registry.tf` | Mirrors the image-plane split (ADR-0010): the cache persists like the network does, not the cluster. Verify the upstream is actually AR-remote-proxyable against the Artifact Registry product docs before adding it — the Terraform schema won't stop you from configuring one that doesn't work. |
 | Another platform-substrate network (hub/egress VPC) | `1-network/network.tf` | Floor-level reachability, persists. Same second-instance rule as VPN peers. |
-| A database, bucket, namespace, or VPC **for a workload/tenant** | **Not this repo.** An XR claim in the team's repo or `systems/`, materialized by Compositions | Terraform ends at layer 0 (claim C-01). Putting it here routes around every approval boundary the platform exists to enforce. |
+| A database, bucket, namespace, or VPC **for a workload/tenant** | **Not this repo.** A database claim in the team's repo or a tenant file in `systems/`, rendered by `platform-config`'s charts; a kind the charts do not render starts as a chart change there | Terraform ends at layer 0 (claim C-01). Putting it here routes around every approval boundary the platform exists to enforce. |
 | DNS zones, static IPs, certificates, a WAF policy or an alert policy for the edge (M3b) | `1-network/dns.tf`, `edge_*.tf` | The names persist like the network does: the public zone's name servers are pasted into the parent zone once, and the wildcard records point at addresses that must not change when the cluster is rebuilt. The Gateways and routes that use them are `platform-config`'s (ADR-0021). |
-| A cluster addon (Kyverno, ESO, external-dns, Gateway…) | `platform-config`, synced by Argo CD | The running platform is GitOps-owned. `3-argocd` installs Argo CD itself and nothing else. |
+| A cluster addon (Config Connector, Kyverno, Gateway…) | `platform-config`, synced by Argo CD | The running platform is GitOps-owned. `3-argocd` installs Argo CD itself and nothing else. |
 | Argo CD's own configuration | `platform-config` once it has content; `3-argocd` values only if Argo can't boot without it | Keep layer 0 minimal — it should never need touching to change how the platform behaves. |
 
 ## Modules
@@ -856,8 +903,9 @@ not now.
 
 ## Part of the Platform Factory
 
-This repo is one of seven that make up the reference implementation of the
-**Platform Factory** pattern. The design seed — pattern docs, ADRs, and the
+This repo is one of the 14 in the `platform-factory` GitHub organisation,
+which together hold the **Platform Factory** pattern's design seed and its
+reference implementation. The design seed — pattern docs, ADRs, and the
 build plan — lives at [https://github.com/platform-factory/platform-factory-concept](https://github.com/platform-factory/platform-factory-concept).
 
 Platform Factory was designed and written by **Ronak Patel**
@@ -865,17 +913,52 @@ Platform Factory was designed and written by **Ronak Patel**
 the attribution to keep is in [NOTICE](NOTICE), and
 [CITATION.cff](CITATION.cff) says how to cite it.
 
-This repo is built out in **M1** and extended in **M2**.
+This repo was built in **M1** and changed in **M2**, **M2b** and **M3**
+([milestones](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/GLOSSARY.md));
+Status, below, says how.
 
 ## Status
 
-**Status:** M2 — **applied on 2026-09-16, and rebuilt clean on 2026-09-17.**
-All four layers now carry their M2 changes, and the two persistent layers were
-applied by hand while the two disposable ones came back on the normal
-`cycle.sh up`.
+**Status, 2026-11-28.** M1, M2, M2b and M3 are closed. M4, an agent
+experiment on `svc-hello`, is pre-registered and built, and its agent run has
+not started; no commit here has been made for it. The cluster is torn down
+between sessions on purpose, so `2-cluster` and `3-argocd` exist only while a
+session runs.
 
-**Still open here:** codifying or disabling the three hand-enabled APIs; the
-tailnet route for the PSA range (Runbook step 5G).
+**The GitOps engine's identity is `config-connector@`.** Layer 0 creates it
+with one Workload Identity binding, for `cnrm-system/cnrm-controller-manager`,
+and no role binding (`layers/0-foundation/iam.tf`); platform-config's
+`config-connector/configconnector.yaml` names it, and its roles are the custom
+roles in [platform-roles](https://github.com/platform-factory/platform-roles).
+The old Crossplane identity, `crossplane-provider-gcp`, is still declared in
+the same file with its built-in admin roles and five Workload Identity
+bindings. Nothing in platform-config's `apps/` uses it on `main`; its removal
+is tracked in #27.
+
+**M3 (closed 2026-11-03).** The crossings ADR-0021 §12 declared, one apply
+each on 2026-10-31: layer 0 gained the `certificatemanager` and `dns` APIs (2
+added); layer 1 gained the edge's DNS zones and wildcard records, its
+addresses, a proxy-only subnet, the certificate with its DNS authorization
+and map, the Cloud Armor policy and an alert policy (14 added); layer 2's
+Dataplane V2, Gateway API channel and FQDN network policy rode the rebuild. `cycle.sh down` now drains
+what Gateways made before it destroys the cluster (`b4bfa1d`)
+([M3 build log](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/build-log/m3-approval-boundary.md)).
+
+**M2b (closed 2026-10-31).** One additive change to the Terraform and the
+script (`e7e180c`): layer 0 gained the `config-connector` service account and
+the Cloud Asset API, and `cycle.sh` learned to run on both engines
+([M2b build log](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/build-log/m2b-engine-swap.md)).
+
+**Still open here:** codifying or disabling the two APIs enabled by hand in
+M2 (`cloudidentity`, `policytroubleshooter`; `cloudasset` is now in layer 0);
+the tailnet route for the PSA range (Runbook step 5G); removing the
+Crossplane identity (#27).
+
+### M2, as recorded on 2026-09-17
+
+**Applied on 2026-09-16, and rebuilt clean on 2026-09-17.** All four layers
+then carried their M2 changes, and the two persistent layers were applied by
+hand while the two disposable ones came back on the normal `cycle.sh up`.
 
 **The first clean M2 cycle (cycle 5, 2026-09-17), zero manual steps:** `down`
 10m42s, `park` 55s (it found the Cloud SQL instance by its `system` label and
@@ -891,9 +974,10 @@ The session ended with `down` and `park` (cycle 6): nothing billable by the
 hour is left running.
 
 **Layer 0 (`0-foundation`) — 14 added, 0 changed, 0 destroyed.** The identity
-the platform's GitOps side needs in order to create anything in the cloud, and
-it is the one thing that cannot arrive by PR, because it is the identity that
-*applies* PRs: `google_service_account` `crossplane-provider-gcp`, five
+the platform's GitOps side needed in order to create anything in the cloud,
+and the one thing that cannot arrive by PR, because it is the identity that
+*applies* PRs. In M2 that was `google_service_account`
+`crossplane-provider-gcp` (since M2b it is `config-connector@`, above), five
 `workloadIdentityUser` bindings (one per pinned provider Kubernetes service
 account), and five project roles — `artifactregistry.admin`, `cloudsql.admin`,
 `iam.serviceAccountAdmin`, `compute.viewer` and
@@ -923,7 +1007,8 @@ identity, API enablement and project IAM are layer 0 by this repo's own rule,
 PSA is reachability, and group RBAC is a cluster-create flag. #3b is a crossing
 nobody planned — it exists only because the layer-1 plan was generated too
 early. Three things were done
-outside Terraform entirely and should be codified here or switched off —
+outside Terraform entirely and should be codified here or switched off
+(`cloudasset` was codified in M2b) —
 `gcloud services enable` for `cloudidentity` (needed as the quota project for
 group management), `policytroubleshooter` and `cloudasset` (diagnostics).
 
