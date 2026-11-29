@@ -385,9 +385,10 @@ account, its five Workload Identity bindings, its project roles (including the
 conditioned `projectIamAdmin`), `roles/container.clusterViewer` for the
 umbrella group, and the `sqladmin` / `servicenetworking` APIs: 14 added, 0
 changed, 0 destroyed. That account was the engine's identity until M2b, and
-nothing in platform-config's `apps/` uses it on `main`. Layer 0 stopped
-declaring it on 2026-11-29 (#36), so the next layer-0 apply deletes it
-(Status, below).
+nothing in platform-config's `apps/` used it on `main`. Layer 0 stopped
+declaring it on 2026-11-29 (#36), and the layer-0 apply of the same day
+deleted it, with its bindings and its grants: 0 added, 0 changed, 12
+destroyed (Status, below).
 
 **C. `1-network` — Private Services Access. Do not skip this even though
 `1-network` is a persistent layer, and generate its plan only now.** Two
@@ -867,7 +868,8 @@ access.
   GitHub on 443, one was a test probe, and none went to a public registry
   (C-23, [M3 build log](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/build-log/m3-approval-boundary.md)).
   Layer 0 stopped declaring Crossplane's `artifactregistry.reader` grant on
-  2026-11-29 (#36), with the old identity (Status, below).
+  2026-11-29 (#36), with the old identity, and the layer-0 apply of the same
+  day removed it (Status, below).
 - **Dedicated node identity.** Nodes run as a purpose-built service account
   (`0-foundation/iam.tf`), never the default Compute Engine service
   account — least-privilege (exactly `container.defaultNodeServiceAccount`
@@ -950,10 +952,34 @@ custom roles, plus the built-in `roles/compute.viewer`, listed in
 Layer 0 stopped declaring the old Crossplane identity,
 `crossplane-provider-gcp`, on 2026-11-29 (#36), with its built-in admin
 roles, its five Workload Identity bindings and Crossplane core's
-registry-reader grant (#27). The layer-0 apply that deletes the account, its
-bindings and its grants is run by hand with no cluster and is recorded here
-and in the M2b build log once it has run. Until then the account and its
-roles still exist in the project.
+registry-reader grant (#27). The layer-0 apply that deleted them ran by hand
+on the same day, by the maintainer's delegate on the maintainer's
+instruction, with no cluster in the project, from `main` at `f7098cf`.
+It ran from 17:38:21Z to 17:38:46Z (UTC)
+and ended `Apply complete! Resources: 0 added, 0 changed, 12 destroyed.`
+Read after it: no service account whose address contains `crossplane`, no
+row in the project's allow policy that names `crossplane`, no `deleted:`
+member left, the five rows of `config-connector@` as before, and a layer-0
+plan that reads "No changes".
+By reading, nothing on `main` uses the removed grants; no cluster has been
+built since, so that is not yet shown, and the next `cycle.sh up` is the
+first run without them. The
+[M2b build log](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/build-log/m2b-engine-swap.md)
+records the apply in the post-close addendum of 2026-11-29 on the old
+engine's identity.
+
+**Rebuilding the old engine.** Crossplane stays the documented alternative,
+as a rebuild from platform-config's branch `crossplane` (tag
+`crossplane-engine`). Since the removal, that rebuild needs the old identity
+restored first (ADR-0017 decision 12): restore the twelve resource blocks,
+the local and the output that #36 removed (`layers/0-foundation/iam.tf` and
+`outputs.tf` as at `55f9022`, #36's parent), then apply layer 0. The account
+comes back as a new Google identity under the same address, with the broad
+built-in roles. Layer 3 keeps the two health keys such a rebuild needs
+(`layers/3-argocd/argocd.tf`). Set layer 3's
+`root_app_target_revision = "crossplane"`, and restore svc-hello's
+`k8s/database.yaml` from its history at `cb6e4af`. Then run `cycle.sh down`
+and `up`. None of this has been run since the removal.
 
 **M3 (closed 2026-11-03).** The crossings ADR-0021 §12 declared, one apply
 each on 2026-10-31: layer 0 gained the `certificatemanager` and `dns` APIs (2
@@ -975,9 +1001,9 @@ disabling the two APIs enabled by hand in M2 (`cloudidentity`,
 `policytroubleshooter`; neither is in layer 0, and whether they are still
 enabled was not read; `cloudasset` is now in layer 0); the tailnet route for
 the PSA range (Runbook step 5G, not done on 2026-09-16, not re-checked
-since). Open and checked on 2026-11-28: removing the Crossplane identity
-(#27). Since 2026-11-29 layer 0 no longer declares it (#36); the apply that
-deletes it is still to run.
+since). Done on 2026-11-29: removing the Crossplane identity (#27). Layer 0
+no longer declares it (#36), and the layer-0 apply of the same day deleted
+it (Status, above).
 
 ### M2, as recorded on 2026-09-17
 

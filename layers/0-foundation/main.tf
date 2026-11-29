@@ -63,9 +63,10 @@ locals {
     # (read 2026-09-16) names exactly this set — sqladmin, compute,
     # servicenetworking — as what a new project must have on. Skipping either
     # fails instance creation with SERVICE_NETWORKING_NOT_ENABLED or
-    # NETWORK_NOT_PEERED, and because the instance is created by Crossplane
-    # rather than Terraform the failure shows up as a managed resource stuck
-    # in an error loop, not as a failed apply.
+    # NETWORK_NOT_PEERED, and because the instance is created by the engine
+    # (Config Connector since M2b, Crossplane in M2) rather than Terraform the
+    # failure shows up as a Kubernetes object stuck in an error loop, not as
+    # a failed apply.
     #
     # servicenetworking is listed HERE while the thing that uses it — the
     # Private Services Access allocated range and peering — lives in
@@ -79,7 +80,7 @@ locals {
     # an apply — rejected because it needs the provider identity to hold
     # service-usage admin and would make the platform the first thing that
     # enables APIs for itself. Layer 0 already owns this list; keep it here.
-    "sqladmin.googleapis.com",          # Cloud SQL instances/databases/users created by Crossplane (M2 Database Composition)
+    "sqladmin.googleapis.com",          # Cloud SQL instances/databases/users created by the engine (Config Connector since M2b, Crossplane in M2)
     "servicenetworking.googleapis.com", # Private Services Access peering for private-IP Cloud SQL (1-network/psa.tf)
 
     # Added for M2b (ADR-0019 §5). Nothing in the platform calls it: it is
