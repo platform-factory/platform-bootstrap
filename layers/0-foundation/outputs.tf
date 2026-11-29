@@ -39,11 +39,6 @@ output "gke_node_service_account_email" {
   value       = google_service_account.gke_nodes.email
 }
 
-output "crossplane_provider_service_account_email" {
-  description = "Email of the single Google service account the Crossplane GCP providers impersonate (iam.tf). Not consumed by a later Terraform layer — it is the value platform-config puts in each provider's DeploymentRuntimeConfig as the iam.gke.io/gcp-service-account annotation, which is the Kubernetes half of the Workload Identity pair whose IAM half is bound here. Exported so that value is copied from Terraform output rather than retyped."
-  value       = google_service_account.crossplane_provider.email
-}
-
 output "config_connector_service_account_email" {
   description = "Email of the Config Connector engine's Google service account (iam.tf, ADR-0017 §1). Read by the platform-roles repo through terraform_remote_state, which grants it its roles (ADR-0018 §1); platform-config names it in its ConfigConnector object."
   value       = google_service_account.config_connector.email
