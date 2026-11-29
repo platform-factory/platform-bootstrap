@@ -28,7 +28,8 @@ locals {
 # returns null, gke.tf's dynamic block renders nothing, and the cluster comes
 # up with no authenticator_groups_config and no error anywhere. The
 # consequence is the one gke.tf warns about — every RoleBinding the System
-# Composition writes on <team>@thecloudgeek.io matches nobody, so C-06
+# recipe (since M2b platform-config's `system` chart; in M2 the System
+# Composition) writes on <team>@thecloudgeek.io matches nobody, so C-06
 # measures nothing while appearing to pass. The order is:
 #   1. terraform -chdir=layers/0-foundation apply   (sets the value)
 #   2. terraform -chdir=layers/1-network apply      (republishes it)

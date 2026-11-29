@@ -35,19 +35,22 @@ Three things are true about a reference build like this one:
 3. **The network is a persistent fact, not a disposable one.** In a real
    corporate environment the cloud doesn't live by itself — the network and
    its connections to other networks persist; compute is disposable. This
-   build has exactly that shape in miniature: a VPN connects this VPC to a
-   home network for testing, and HA VPN gateways get new Google-side public
-   IPs every time they're recreated. A VPC that died and was rebuilt between
-   sessions would force manual peer reconfiguration on the other end every
-   single time. So the VPC — and its VPN connection — has to outlive the
-   cluster, not just the whole reference build outlive nothing.
+   build was designed with exactly that shape in miniature: a VPN from this
+   VPC to a home network for testing. HA VPN gateways get new Google-side
+   public IPs every time they're recreated, so a VPC that died and was
+   rebuilt between sessions would force manual peer reconfiguration on the
+   other end every single time. That VPN was never built: its code in
+   `1-network` stays off (`enable_vpn = false`), and ADR-0011 chose an
+   identity-gated endpoint and a Tailscale jump box for user access instead.
+   So the VPC — and any connection to it — has to outlive the cluster, not
+   just the whole reference build outlive nothing.
 
 That's the reasoning behind four layers instead of one Terraform root:
 
 | Layer | Owns | Cost to leave running | Torn down between sessions? |
 |---|---|---|---|
 | `0-foundation` | GCP project, enabled APIs, the Terraform state bucket | ~$0 | No — stays up |
-| `1-network` | VPC, subnet, baseline firewall, Cloud NAT, the Tailscale subnet-router jump box, and a gated VPN gateway/tunnels/BGP to a peer network, Private Services Access, and (since M3) the edge's DNS zones, addresses, proxy-only subnet, certificate, Cloud Armor policy and alert policy | ~$5/month, effectively all of it Cloud NAT (one attached VM between sessions); the e2-micro jump box is free-tier, and the VPN adds an hourly cost only if `enable_vpn` is true | No — stays up |
+| `1-network` | VPC, subnet, baseline firewall, Cloud NAT, the Tailscale subnet-router jump box, and a gated VPN gateway/tunnels/BGP to a peer network (off, never built), Private Services Access, and (since M3) the edge's DNS zones, addresses, proxy-only subnet, certificate, Cloud Armor policy and alert policy | ~$5/month, effectively all of it Cloud NAT (one attached VM between sessions); the e2-micro jump box is free-tier, and the VPN adds an hourly cost only if `enable_vpn` is true | No — stays up |
 | `2-cluster` | The regional GKE cluster (private nodes, DNS-based control-plane endpoint) and its node pool | ~$0.50/hr while it exists (regional control-plane fee + on-demand nodes) | Yes |
 | `3-argocd` | Argo CD itself, running on the cluster | Free (rides on 2-cluster) | Yes, alongside 2-cluster |
 
@@ -72,12 +75,16 @@ of reaching back more than one hop — see each layer's `providers.tf`.
 
 ## Mechanism
 
-An editable diagram of the layers as deployed when it was last changed, on
-2026-08-27, lives in
+An editable diagram of the layers as they stood on 2026-08-22 (committed on
+2026-08-27) lives in
 [`docs/architecture/`](docs/architecture/) (`.drawio` source plus a rendered
-PNG). It predates M2, so it does not show what later milestones added, such
-as Private Services Access, the engine's identity or M3's edge in
-`1-network`.
+PNG). It is a dated snapshot, not the current state: its title's "what is
+deployed today" means 2026-08-22. It predates M2, so it does not show what
+later milestones added, such as Private Services Access, the engine's
+identity or M3's edge in `1-network`. It also still shows things that have
+since changed: an `xpkg-upbound-io` remote (removed 2026-09-02), the root
+Application watching path `.` (now `apps`) and 10 enabled APIs (layer 0 now
+declares 15).
 
 
 - **State.** All four layers' state lives in one GCS bucket
@@ -567,9 +574,10 @@ existed: it leaves out the load balancers, Cloud Armor, the DNS zones and the
 certificate, and any Cloud SQL instance while it is awake. It is not a
 measured cost.
 Destroy in the reverse order you applied, and stop at `2-cluster` —
-`1-network` and `0-foundation` both stay up on purpose (the VPN connection
-in particular is exactly the thing that shouldn't be rebuilt every session
-— see "Why" above) and, with `enable_vpn` false, cost about **$5/month**
+`1-network` and `0-foundation` both stay up on purpose (the network is the
+part that shouldn't be rebuilt every session, and a peer VPN, if one were
+ever turned on, would be the clearest case — see "Why" above) and, with
+`enable_vpn` false, cost about **$5/month**
 idle, effectively all of it Cloud NAT (list price, checked 2026-08-20,
 before M3 added the edge to `1-network`):
 
@@ -939,7 +947,7 @@ Status, below, says how.
 
 ## Status
 
-**Status, 2026-11-28.** M1, M2, M2b and M3 are closed. The cluster is torn down
+**Status, 2026-11-29.** M1, M2, M2b and M3 are closed. The cluster is torn down
 between sessions on purpose, so `2-cluster` and `3-argocd` exist only while a
 session runs.
 
@@ -971,9 +979,12 @@ engine's identity.
 **Rebuilding the old engine.** Crossplane stays the documented alternative,
 as a rebuild from platform-config's branch `crossplane` (tag
 `crossplane-engine`). Since the removal, that rebuild needs the old identity
-restored first (ADR-0017 decision 12): restore the twelve resource blocks,
-the local and the output that #36 removed (`layers/0-foundation/iam.tf` and
-`outputs.tf` as at `55f9022`, #36's parent), then apply layer 0. The account
+restored first (ADR-0017 decision 12): restore the eight resource blocks
+(twelve resources: the service account, one block that makes its five
+Workload Identity bindings, its five project roles and Crossplane core's
+registry-reader grant), the local and the output that #36 removed
+(`layers/0-foundation/iam.tf` and `outputs.tf` as at `55f9022`, #36's
+parent), then apply layer 0. The account
 comes back as a new Google identity under the same address, with the broad
 built-in roles. Layer 3 keeps the two health keys such a rebuild needs
 (`layers/3-argocd/argocd.tf`). Set layer 3's
@@ -996,10 +1007,10 @@ script (`e7e180c`): layer 0 gained the `config-connector` service account and
 the Cloud Asset API, and `cycle.sh` learned to run on both engines
 ([M2b build log](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/build-log/m2b-engine-swap.md)).
 
-**Open items as last recorded (not re-checked on 2026-11-28):** codifying or
-disabling the two APIs enabled by hand in M2 (`cloudidentity`,
-`policytroubleshooter`; neither is in layer 0, and whether they are still
-enabled was not read; `cloudasset` is now in layer 0); the tailnet route for
+**Open items as last recorded (re-checked in part on 2026-11-29):** codifying
+or disabling the two APIs enabled by hand in M2 (`cloudidentity`,
+`policytroubleshooter`; neither is in layer 0, and both read as enabled on
+2026-11-29; `cloudasset` is now in layer 0); the tailnet route for
 the PSA range (Runbook step 5G, not done on 2026-09-16, not re-checked
 since). Done on 2026-11-29: removing the Crossplane identity (#27). Layer 0
 no longer declares it (#36), and the layer-0 apply of the same day deleted

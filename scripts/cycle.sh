@@ -118,7 +118,8 @@
 #                        rejected outright [verified 2026-09-16 against
 #                        Google's "Requirements for labels", cloud.google.com
 #                        /compute/docs/labeling-resources]. This is the
-#                        contract with the Compositions in platform-config: if
+#                        contract with the recipes in platform-config (charts
+#                        on main, Compositions on the crossplane branch): if
 #                        they stop labelling, park stops finding and the
 #                        adoption check goes quiet rather than loud, so the
 #                        key is named here once and read by both callers.
@@ -183,7 +184,7 @@ SYSTEMS_REPO="${SYSTEMS_REPO:-platform-factory/systems}"
 # or a typo, and either way it must not reach terraform.
 #
 # ADR-0015's durable work does not widen this. `park` and the adoption check
-# read and patch cloud resources that CROSSPLANE created, through gcloud, and
+# read and patch cloud resources that the ENGINE created, through gcloud, and
 # never open a terraform working directory at all — so the persist/disposable
 # assertion below still covers every terraform call this script can make.
 DISPOSABLE_LAYERS=("2-cluster" "3-argocd")
@@ -322,7 +323,8 @@ run_layer() {
 # point — and it is also why `up` needs a check `down` does not.
 #
 # Both lookups find their subjects by the ${SYSTEM_LABEL} label the
-# Compositions stamp on every cloud resource, never by a hand-kept list. That
+# recipes (charts on main, Compositions on the crossplane branch) stamp
+# on every cloud resource, never by a hand-kept list. That
 # is what keeps layer 0's own Artifact Registry remote repositories
 # (docker-hub, ghcr-io, quay-io, ecr-public, registry-k8s-io) out of the
 # answer: those are Terraform's, created before any System existed, and they
@@ -417,7 +419,7 @@ durable_seen_before() {
 # name, project, selfLink and sqlserverDatabaseDetails [verified 2026-09-16
 # against gcloud 578.0.0's sqladmin v1beta4 Database message] — so the
 # timestamp technique cannot reach it. The substitute is an implication, not
-# an omission: Crossplane observes a database inside an instance it did not
+# an omission: the engine observes a database inside an instance it did not
 # re-create, so an adopted instance means its `app` database was adopted too.
 #
 # This must never fail a cycle. On an M1-shaped platform — no Systems yet,
@@ -489,7 +491,8 @@ record_durable_adoption() {
   elif (( total == 0 )); then
     # A cheerful zero is only honest if there is genuinely nothing to find.
     # If Systems or Database claims exist and no cloud resource carries the
-    # label, the Compositions have stopped stamping it and BOTH this check
+    # label, the recipes (charts on main, Compositions on the crossplane
+    # branch) have stopped stamping it and BOTH this check
     # and `park` have silently gone blind — the exact "assumption rather than
     # evidence" ADR-0015 §3 exists to prevent. kubectl is live here: this
     # runs only after get-credentials succeeded and every Application is
@@ -584,7 +587,8 @@ do_park() {
     # "Nothing to park" and "the label contract broke" produce byte-identical
     # output from the filtered list, and only one of them is good news. Ask
     # again without the filter: an unlabelled instance in this project is
-    # either the Compositions having stopped stamping ${SYSTEM_LABEL} — in
+    # either the recipes (charts on main, Compositions on the crossplane
+    # branch) having stopped stamping ${SYSTEM_LABEL} — in
     # which case park has gone blind and is leaving compute billing — or
     # someone's hand-made instance, and both deserve a sentence rather than
     # silence. kubectl is not available here on purpose: park is for when the
@@ -598,7 +602,7 @@ do_park() {
       record "$cycle_n" "park" "TOTAL" "$(( SECONDS - total_start ))" 1 \
         "parked: 0 but ${unlabelled} Cloud SQL instance(s) exist with no '${SYSTEM_LABEL}' label — park found nothing to act on"
       warn "${unlabelled} Cloud SQL instance(s) in ${PROJECT_ID} carry no '${SYSTEM_LABEL}' label, so park skipped them and they are still billing."
-      warn "If these are paved-road instances, the Database Composition has stopped setting settings.userLabels.${SYSTEM_LABEL} — fix that rather than parking by hand."
+      warn "If these are paved-road instances, the recipe has stopped labelling them (Config Connector: the unprefixed '${SYSTEM_LABEL}' key in metadata.labels of the SQLInstance in platform-config's claims chart; Crossplane: settings.userLabels.${SYSTEM_LABEL} in the Database Composition) — fix that rather than parking by hand."
       log "PARK — nothing matched the label"
       return 0
     fi
