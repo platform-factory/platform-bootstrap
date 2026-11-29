@@ -584,6 +584,17 @@ in `2-cluster`, then the same in `3-argocd`. `0-foundation` and `1-network`
 never need to be touched again unless you're tearing the whole reference
 build down for good.
 
+> **Do not merge a team move or a System removal while the cluster is down.**
+> Nothing reconciles then, and the next `up` builds a cluster with no old
+> objects for Argo CD to prune, so the old team's IAM bindings stay. If one
+> was merged, after the next `up` remove the old group's bindings by hand:
+> `roles/cloudsql.client` and `roles/cloudsql.instanceUser` on the project,
+> one pair per database, each with a condition naming that instance; and
+> `roles/artifactregistry.writer` on the System's registry repository. A
+> removal also leaves the System's service account and its own Cloud SQL
+> grants. Detecting these in `up` is tracked in
+> [platform-bootstrap#29](https://github.com/platform-factory/platform-bootstrap/issues/29).
+
 ### `scripts/cycle.sh` — the same thing, scripted and timed
 
 The manual sequence above is the explanation; `scripts/cycle.sh` is how it
