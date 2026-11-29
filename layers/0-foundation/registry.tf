@@ -1,7 +1,7 @@
 # ADR-0010: the cluster's image plane moves to Artifact Registry remote
 # repositories, so image pulls ride the Google-API path (Private Google
 # Access, from 1-network's subnet) instead of general internet egress. Once
-# this is live, Cloud NAT's (2-cluster/nat.tf) only remaining consumer is
+# this is live, Cloud NAT's (1-network/nat.tf) only remaining consumer is
 # Argo CD's git traffic to GitHub — a pinhole M3's FQDN egress work will
 # formalize, not eliminate.
 #

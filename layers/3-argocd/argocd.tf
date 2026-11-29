@@ -1,7 +1,7 @@
 # ADR-0010: image pulls ride Artifact Registry remote repos over Private
 # Google Access instead of the public internet — nodes are private
 # (2-cluster) and this keeps image pulls off Cloud NAT entirely (see
-# nat.tf's comment in 2-cluster). The chart itself, by contrast, is fetched
+# 1-network/nat.tf's comment). The chart itself, by contrast, is fetched
 # by Terraform from the operator's laptop when `helm_release` runs, not by
 # the cluster — so chart-repo (argoproj.github.io) egress is not a cluster
 # concern and isn't rerouted here.

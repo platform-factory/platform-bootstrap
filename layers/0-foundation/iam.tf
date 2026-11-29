@@ -58,10 +58,10 @@ resource "google_project_iam_member" "gke_nodes_default" {
 # ADR-0010: lets nodes pull from the remote-repo image caches in
 # registry.tf. Google's own docs grant this role per-repository rather
 # than project-wide (tighter scope); this binds it at the project instead
-# — six separate per-repository bindings for six remotes was judged more
+# — five separate per-repository bindings for five remotes was judged more
 # indirection than this reference build's blast radius justifies, though
 # per-repository is the more correct production pattern if this SA ever
-# needs to NOT read one of the six.
+# needs to NOT read one of the five.
 #
 # Both bindings on this page are additive (google_project_iam_member),
 # never authoritative (google_project_iam_policy / google_project_iam_binding)

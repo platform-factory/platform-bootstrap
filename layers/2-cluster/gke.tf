@@ -111,8 +111,9 @@ resource "google_container_cluster" "primary" {
   #     are not added to it directly. GKE checks that the group granting
   #     access is itself nested under gke-security-groups.
   #   - The group names in RoleBindings are CASE-SENSITIVE, so the System
-  #     Composition's <team>@thecloudgeek.io must match the Workspace group
-  #     exactly.
+  #     recipe's (since M2b platform-config's `system` chart; in M2 the
+  #     System Composition) <team>@thecloudgeek.io must match the Workspace
+  #     group exactly.
   #
   # MANUAL PREREQUISITES ON THE WORKSPACE SIDE, from the same doc, because
   # getting them wrong produces a failure INDISTINGUISHABLE from this block
@@ -143,8 +144,9 @@ resource "google_container_cluster" "primary" {
   #
   # C-06 EVIDENCE. This is the cluster-side half of "ownership moves
   # without re-plumbing": with group RBAC resolving, moving svc-hello
-  # between teams is a one-line change to spec.owner.team and the
-  # Composition rebinds the group. Without it, the move would have to
+  # between teams is a one-line change to spec.owner.team and the System
+  # recipe (since M2b platform-config's `system` chart; in M2 the System
+  # Composition) rebinds the group. Without it, the move would have to
   # re-plumb individual user bindings, which is what the claim says should
   # not be necessary.
   #
