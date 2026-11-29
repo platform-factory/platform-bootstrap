@@ -933,9 +933,7 @@ Status, below, says how.
 
 ## Status
 
-**Status, 2026-11-28.** M1, M2, M2b and M3 are closed. M4, an agent
-experiment on `svc-hello`, is pre-registered and built, and its agent run has
-not started; no commit here has been made for it. The cluster is torn down
+**Status, 2026-11-28.** M1, M2, M2b and M3 are closed. The cluster is torn down
 between sessions on purpose, so `2-cluster` and `3-argocd` exist only while a
 session runs.
 
