@@ -384,8 +384,10 @@ and apply. On 2026-09-16 this added the Crossplane provider Google service
 account, its five Workload Identity bindings, its project roles (including the
 conditioned `projectIamAdmin`), `roles/container.clusterViewer` for the
 umbrella group, and the `sqladmin` / `servicenetworking` APIs: 14 added, 0
-changed, 0 destroyed. That account was the engine's identity until M2b; layer 0
-still declares it, and nothing in platform-config's `apps/` uses it on `main`.
+changed, 0 destroyed. That account was the engine's identity until M2b, and
+nothing in platform-config's `apps/` uses it on `main`. Layer 0 stopped
+declaring it on 2026-11-29 (#36), so the next layer-0 apply deletes it
+(Status, below).
 
 **C. `1-network` — Private Services Access. Do not skip this even though
 `1-network` is a persistent layer, and generate its plan only now.** Two
@@ -856,7 +858,7 @@ access.
   went through Artifact Registry remote repositories
   (`0-foundation/registry.tf`) over Private Google Access. Crossplane's
   package manager pulled with its own pod identity rather than the node's,
-  so `0-foundation/iam.tf` still grants
+  so `0-foundation/iam.tf` granted
   `artifactregistry.reader` to its Kubernetes service account directly
   through Workload Identity — no pull secret, no key. That leaves one
   expected internet egress path for the cluster: Argo CD's git traffic to
@@ -864,6 +866,8 @@ access.
   cluster, M3 re-read the NAT log on 2026-10-31: 209 of 210 entries went to
   GitHub on 443, one was a test probe, and none went to a public registry
   (C-23, [M3 build log](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/build-log/m3-approval-boundary.md)).
+  Layer 0 stopped declaring Crossplane's `artifactregistry.reader` grant on
+  2026-11-29 (#36), with the old identity (Status, below).
 - **Dedicated node identity.** Nodes run as a purpose-built service account
   (`0-foundation/iam.tf`), never the default Compute Engine service
   account — least-privilege (exactly `container.defaultNodeServiceAccount`
@@ -943,10 +947,13 @@ and no role binding (`layers/0-foundation/iam.tf`); platform-config's
 `config-connector/configconnector.yaml` names it, and its permissions are four
 custom roles, plus the built-in `roles/compute.viewer`, listed in
 [platform-roles](https://github.com/platform-factory/platform-roles).
-The old Crossplane identity, `crossplane-provider-gcp`, is still declared in
-the same file with its built-in admin roles and five Workload Identity
-bindings. Nothing in platform-config's `apps/` uses it on `main`; its removal
-is tracked in #27.
+Layer 0 stopped declaring the old Crossplane identity,
+`crossplane-provider-gcp`, on 2026-11-29 (#36), with its built-in admin
+roles, its five Workload Identity bindings and Crossplane core's
+registry-reader grant (#27). The layer-0 apply that deletes the account, its
+bindings and its grants is run by hand with no cluster and is recorded here
+and in the M2b build log once it has run. Until then the account and its
+roles still exist in the project.
 
 **M3 (closed 2026-11-03).** The crossings ADR-0021 §12 declared, one apply
 each on 2026-10-31: layer 0 gained the `certificatemanager` and `dns` APIs (2
@@ -969,7 +976,8 @@ disabling the two APIs enabled by hand in M2 (`cloudidentity`,
 enabled was not read; `cloudasset` is now in layer 0); the tailnet route for
 the PSA range (Runbook step 5G, not done on 2026-09-16, not re-checked
 since). Open and checked on 2026-11-28: removing the Crossplane identity
-(#27).
+(#27). Since 2026-11-29 layer 0 no longer declares it (#36); the apply that
+deletes it is still to run.
 
 ### M2, as recorded on 2026-09-17
 
