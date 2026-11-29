@@ -84,11 +84,12 @@
 #   ./scripts/cycle.sh status          # what's live right now
 #
 # `park` may be run at any time, including while the cluster is up — it just
-# will not stick. The Database Composition declares activationPolicy: ALWAYS
-# and holds the Update management policy, so Crossplane treats a parked
-# instance as drift and starts it again within a reconcile interval. Park
+# will not stick. The engine starts a parked instance again, because the
+# recipe declares activationPolicy: ALWAYS. Config Connector (since M2b) does
+# it with its own cloudsql.instances.update; Crossplane (M2) held the Update
+# management policy and treated a parked instance as drift. Park
 # after `down`, which is the rhythm it is for. Nothing unparks on `up`: that
-# same drift correction is what brings the instance back.
+# same correction is what brings the instance back.
 #
 # Cycle numbers are read from cycle-results.tsv, never typed: `down` starts
 # cycle (last + 1), `up` continues the last cycle if it has a down but no up
@@ -533,7 +534,7 @@ record_durable_adoption() {
     warn "could not enumerate durable resources; the adoption evidence for this cycle is incomplete"
   elif (( recreated > 0 && EXPECT_FRESH != 1 )); then
     warn "${recreated} durable resource(s) were CREATED by this rebuild, not adopted: ${recreated_names}"
-    warn "C-07(c) says a rebuild adopts by external name. Check crossplane.io/external-name on the composed resource before trusting this cycle."
+    warn "C-07(c) says a rebuild adopts by external name. Check the name the engine adopts by (Config Connector: the resource's metadata.name or spec.resourceID; the crossplane branch: crossplane.io/external-name on the composed resource) before trusting this cycle."
     warn "If this rebuild followed a deliberate delete (ADR-0015 §6), re-run with EXPECT_FRESH=1 so the row records the expectation."
   fi
   if (( unknown > 0 )); then

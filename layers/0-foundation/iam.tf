@@ -94,8 +94,8 @@ resource "google_project_iam_member" "gke_nodes_artifact_registry" {
 # Crossplane core's registry-reader grant had to stay until the engine swap's
 # rollback leg had run (2026-10-27), because this repo is not selected by
 # branch and a Crossplane rebuild had to keep working. They left this file in
-# #36 (issue #27) and leave the project with the layer-0 apply after it.
-# Once that apply has run, a Crossplane rebuild needs them restored first
+# #36 (issue #27) and left the project with the layer-0 apply of 2026-11-29.
+# Since that apply, a Crossplane rebuild needs them restored first
 # (ADR-0017 §12): the twelve resources, the local and the output that #36
 # removed, from this file and outputs.tf as at its parent commit, then a
 # layer-0 apply; the account then comes back as a new identity under the same
@@ -130,12 +130,13 @@ resource "google_service_account_iam_member" "config_connector_workload_identity
 # GKE will not even let a human AUTHENTICATE to a cluster without
 # container.clusters.get at the project — RBAC is only consulted after that
 # hop succeeds. So every team member needs a project-level binding before any
-# RoleBinding the System Composition writes can matter.
+# RoleBinding the platform's System recipe writes can matter (since M2b
+# platform-config's `system` chart; in M2 the System Composition).
 #
-# This grants it ONCE, to the umbrella group, instead of per team from the
-# Composition. Two consequences, and both are the point of ADR-0012 §5:
+# This grants it ONCE, to the umbrella group, instead of per team from that
+# recipe. Two consequences, and both are the point of ADR-0012 §5:
 # moving a service between teams touches no cloud IAM at all (which is what
-# lets C-06 honestly report "one file touched"), and the Composition never
+# lets C-06 honestly report "one file touched"), and the engine never
 # needs project-IAM-admin power for tenancy — only for the two Cloud SQL
 # roles, under a condition that allows exactly those two. Since M2b that
 # grant is platform-roles' engine_project_iam.

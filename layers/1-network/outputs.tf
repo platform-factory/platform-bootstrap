@@ -117,12 +117,12 @@ output "psa_range_cidr" {
 }
 
 output "network_self_link" {
-  description = "The VPC's self link — the full \"https://www.googleapis.com/compute/v1/projects/<project>/global/networks/<name>\" URL. Cloud SQL accepts this form for settings.ipConfiguration.privateNetwork, but network_path below is the shorter form Google's own Terraform sample uses and the one the Crossplane Database Composition is written against."
+  description = "The VPC's self link — the full \"https://www.googleapis.com/compute/v1/projects/<project>/global/networks/<name>\" URL. Cloud SQL accepts this form for settings.ipConfiguration.privateNetwork, but network_path below is the shorter form Google's own Terraform sample uses and the one the platform's database recipe is written against (since M2b platform-config's claims chart; in M2 the Crossplane Database Composition)."
   value       = google_compute_network.vpc.self_link
 }
 
 output "network_path" {
-  description = "Fully-qualified VPC path, \"projects/<project>/global/networks/<name>\". This is the exact string Crossplane's Database Composition needs for DatabaseInstance settings.ipConfiguration.privateNetwork. Emitted here so the value has one source of truth in Terraform even though platform-config spells it as a literal — a Composition cannot read Terraform state, so the two are kept in sync by this output being the thing that changes first if the VPC is ever renamed."
+  description = "Fully-qualified VPC path, \"projects/<project>/global/networks/<name>\". This is the exact string the platform's database recipe needs: since M2b, Config Connector's SQLInstance settings.ipConfiguration.privateNetworkRef.external in platform-config's claims chart; in M2, Crossplane's Database Composition, for DatabaseInstance settings.ipConfiguration.privateNetwork. Emitted here so the value has one source of truth in Terraform even though platform-config spells it as a literal — a chart cannot read Terraform state, so the two are kept in sync by this output being the thing that changes first if the VPC is ever renamed."
   value       = google_compute_network.vpc.id
 }
 

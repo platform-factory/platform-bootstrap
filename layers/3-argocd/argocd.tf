@@ -63,13 +63,22 @@ locals {
   # Argo CD removed Application from its built-in health checks in 1.8, so
   # by default a parent Application reports Healthy regardless of what its
   # child Applications are doing. platform-config's root relies on sync
-  # waves between children (Crossplane core before the Crossplane provider
-  # packages, whose kinds don't exist until core is running), and a wave
-  # only gates on the previous wave's *health* — with no health check, the
-  # gate is open and every child is created at once. This Lua script is the
-  # one Argo CD's own docs give for restoring the check
+  # waves between children (since M2b, Config Connector before the waves
+  # that gate or render its kinds; in M2, Crossplane core before the
+  # Crossplane provider packages, whose kinds don't exist until core is
+  # running), and a wave only gates on the previous wave's *health* — with
+  # no health check, the gate is open and every child is created at once.
+  # This Lua script is the one Argo CD's own docs give for restoring the check
   # (operator-manual/health, "Argocd App"), verified 2026-08-27; it simply
   # reports the child's own status.health back up to the parent.
+  #
+  # ROLLBACK-ONLY SINCE M2B (ADR-0017 decision 12; platform-config issue
+  # #37). Nothing on platform-config `main` creates a System or Database
+  # object of the platform.thecloudgeek.io group, so the two keys below are
+  # inert there. They serve a rebuild from platform-config's `crossplane`
+  # branch, which also needs the old engine's identity restored in layer 0
+  # first (README, Status). The waves, XRs and Crossplane behaviour named
+  # below are M2's.
   #
   # Health for the platform's own composite resources (M2). Same placement
   # reasoning as the Application check above: an Application containing
@@ -173,6 +182,8 @@ locals {
   argocd_cm = {
     configs = {
       cm = {
+        # Rollback-only since M2b, see ADR-0017 decision 12 and the note
+        # above local.xr_health_lua.
         # One entry per XRD kind — see local.xr_health_lua for why this
         # cannot be a wildcard and why no *.upbound.io entry belongs here.
         "resource.customizations.health.platform.thecloudgeek.io_System"   = local.xr_health_lua

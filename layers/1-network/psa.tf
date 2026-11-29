@@ -37,16 +37,18 @@
 # PREREQUISITE IN A LAYER BELOW: servicenetworking.googleapis.com and
 # sqladmin.googleapis.com are enabled in 0-foundation's local.services.
 # Without the first, this file's connection resource fails; without the
-# second, Crossplane's DatabaseInstance fails later with
+# second, the engine's Cloud SQL instance (Config Connector's SQLInstance
+# since M2b, Crossplane's DatabaseInstance in M2) fails later with
 # SERVICE_NETWORKING_NOT_ENABLED or NETWORK_NOT_PEERED. Layers apply in
 # order, so foundation's APIs are on before this runs.
 #
 # PREREQUISITE FOR A LAYER ABOVE: nothing in Terraform creates a Cloud SQL
-# instance here — Crossplane's Database Composition does, in the cluster.
-# There is no data dependency to enforce the ordering, so it is stated
-# instead: this layer must be applied before the first Database XR
-# reconciles. If it has not been, the managed resource sits in a
-# NETWORK_NOT_PEERED retry loop rather than failing loudly, which is the
+# instance here — the engine does, in the cluster (since M2b Config
+# Connector, from platform-config's claims chart; in M2 Crossplane's
+# Database Composition). There is no data dependency to enforce the
+# ordering, so it is stated instead: this layer must be applied before the
+# first database reconciles. If it has not been, the instance's object sits
+# in a NETWORK_NOT_PEERED retry loop rather than failing loudly, which is the
 # expensive way to discover a missing peering.
 
 resource "google_compute_global_address" "psa" {
