@@ -21,11 +21,11 @@ repository is pinned at the commit listed at the top of
 
 ## Why this page exists
 
-The README's "Runbook: bootstrap from nothing" ([`README.md:199-284`](../README.md#L199-L284)) covers
-the four Terraform layers only. Its section 5 ([`README.md:286-517`](../README.md#L286-L517)) is the
+The README's "Runbook: bootstrap from nothing" ([`README.md:199-292`](../README.md#L199-L292)) covers
+the four Terraform layers only. Its section 5 ([`README.md:294-529`](../README.md#L294-L529)) is the
 order that worked for M2 on 2026-09-16, on the retired Crossplane engine and
 on a project that already existed, and a dated note at its top says which
-parts are old ([`README.md:288-299`](../README.md#L288-L299)). Nothing written down gives, in one
+parts are old ([`README.md:296-307`](../README.md#L296-L307)). Nothing written down gives, in one
 order, the GitHub side, the Workspace side, the fifth Terraform root in
 `platform-roles`, the DNS delegation and the first tenant on the current
 engine (Config Connector, fed by Helm charts that only the platform renders).
@@ -114,7 +114,7 @@ from your parent zone (a task at your DNS host), and the first image push
 | Docker with `buildx`, and `make` | The one image push ([svc-hello `Makefile:49-60`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/Makefile#L49-L60), [`README.md:141-143`](../README.md#L141-L143)). |
 | git and the GitHub CLI `gh` | Copying repositories and applying rulesets ([GITHUB-SETUP.md](GITHUB-SETUP.md)). The `gh` commands there are written for this page [I]. |
 | Two GitHub identities: an author, and an approver who is in `security` and `platform` | The `security` team's required review on `external/**` in `edge-config`'s ruleset ([.github `rulesets/edge-config/20261111T215153Z-10-after-workflow-reviewers.json:1`](https://github.com/platform-factory/.github/blob/3b00f5fd6416984252a7218c95c214834d2bf940/rulesets/edge-config/20261111T215153Z-10-after-workflow-reviewers.json#L1)); GitHub does not let an author approve their own pull request ([edge-config `README.md:167-180`](https://github.com/platform-factory/edge-config/blob/dcc272a8ea37111515a57424eb70b3c0ddac6744/README.md#L167-L180)). |
-| At least one Google identity that is a member of the team group and is not a project owner, if you want to test team RBAC | A project owner is not a valid RBAC test subject ([`README.md:375-378`](../README.md#L375-L378)). Not needed for the target state itself [I]. |
+| At least one Google identity that is a member of the team group and is not a project owner, if you want to test team RBAC | A project owner is not a valid RBAC test subject ([`README.md:387-390`](../README.md#L387-L390)). Not needed for the target state itself [I]. |
 | Nothing about where you sit | The control plane is reached by its DNS endpoint and authorized by IAM ([`README.md:144-146`](../README.md#L144-L146)). |
 
 ## The steps
@@ -152,7 +152,7 @@ in any repository; the repositories give no command for that step.
   `platform-config`'s chart check reads `tenants/svc-hello.yaml` from your
   `systems` repo ([platform-config `scripts/check_charts.py:470-485`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/scripts/check_charts.py#L470-L485)), so it fails until
   step 11. Neither check is required by its ruleset (live read, 2026-11-30;
-  [GITHUB-SETUP.md](GITHUB-SETUP.md#rulesets)) [I].
+  [GITHUB-SETUP.md](GITHUB-SETUP.md#5-rulesets)) [I].
 
 ### Step 1. Local tools and Google credentials [I]
 
@@ -167,14 +167,14 @@ in any repository; the repositories give no command for that step.
 - **Worked if:** `gcloud auth list` shows the identity that holds the billing
   and project-creation rights (this page's command [I]).
 - **Note:** the reference build's Workspace organization expires both
-  credentials overnight ([`scripts/cycle.sh:210-214`](../scripts/cycle.sh#L210-L214)); expect to repeat
+  credentials overnight ([`scripts/cycle.sh:211-214`](../scripts/cycle.sh#L211-L214)); expect to repeat
   this at the start of each session.
 
 ### Step 2. Layer 0, genesis on local state, then move the state into its own bucket [I]
 
-The recorded runbook for this is [`README.md:201-237`](../README.md#L201-L237); layer 0 and layer 1
+The recorded runbook for this is [`README.md:209-245`](../README.md#L209-L245); layer 0 and layer 1
 have been live in the reference project since 2026-08-06
-([`README.md:1099-1103`](../README.md#L1099-L1103)), but the current layer 0 (fifteen APIs, the
+([`README.md:1111-1115`](../README.md#L1111-L1115)), but the current layer 0 (fifteen APIs, the
 `config-connector` service account) has never been applied to an empty
 project.
 
@@ -193,11 +193,11 @@ project.
   ```
   terraform init -backend-config="bucket=$(terraform output -raw tfstate_bucket)" -migrate-state
   ```
-  Answer `yes` ([`README.md:214-237`](../README.md#L214-L237), [`layers/0-foundation/backend.tf:1-20`](../layers/0-foundation/backend.tf#L1-L20)).
+  Answer `yes` ([`README.md:222-245`](../README.md#L222-L245), [`layers/0-foundation/backend.tf:1-20`](../layers/0-foundation/backend.tf#L1-L20)).
 - **Decide first:** `org_id` or `folder_id`, or neither. The variable says
   null "is the expected setup for this reference build"
   ([`layers/0-foundation/variables.tf:19-23`](../layers/0-foundation/variables.tf#L19-L23)); the README says the
-  reference project "sits under a Google Workspace org" ([`README.md:881-887`](../README.md#L881-L887)).
+  reference project "sits under a Google Workspace org" ([`README.md:893-899`](../README.md#L893-L899)).
   Groups for GKE RBAC need a Workspace or Cloud Identity domain either way.
   Whether the project must sit under that domain's organization for group
   RBAC to resolve is not stated anywhere in the repositories [I].
@@ -220,19 +220,19 @@ project.
   ```
   gcloud services enable cloudidentity.googleapis.com --project=<project_id>
   ```
-  ([`README.md:330-334`](../README.md#L330-L334)).
+  ([`README.md:342-346`](../README.md#L342-L346)).
 - **Why by hand:** layer 0 does not enable it; it was enabled outside
   Terraform on 2026-09-16 and is still listed as open work
-  ([`README.md:336-346`](../README.md#L336-L346), [`README.md:1010-1017`](../README.md#L1010-L1017)). This is a by-hand step
+  ([`README.md:348-358`](../README.md#L348-L358), [`README.md:1022-1029`](../README.md#L1022-L1029)). This is a by-hand step
   that a code change to layer 0's API list would remove.
 - **Worked if:** `gcloud services list --enabled --project=<project_id>`
   includes `cloudidentity.googleapis.com` (this page's command [I]).
 - **Must be true:** step 2 (the project exists).
 
-### Step 4. Google Groups: the umbrella group and the team group
+### Step 4. Google Groups: the umbrella group and the team group (4a and 4c [C]; 4b and 4d [I])
 
 **4a. Create the groups and nest them [C].** Recorded as run on 2026-09-16
-([`README.md:320-370`](../README.md#L320-L370); [systems `README.md:337-356`](https://github.com/platform-factory/systems/blob/87e9d412ddf80393563e25c8717643c1401b6bfd/README.md#L337-L356)). Group creation does not
+([`README.md:332-382`](../README.md#L332-L382); [systems `README.md:337-356`](https://github.com/platform-factory/systems/blob/87e9d412ddf80393563e25c8717643c1401b6bfd/README.md#L337-L356)). Group creation does not
 touch the engine, so the record applies; what the current engine does with
 the groups is step 11's question. For the target state you need the umbrella
 group and one team group, `payments` (the team `svc-hello`'s tenant file
@@ -256,14 +256,14 @@ gcloud identity groups memberships add \
 
 Every `gcloud identity` call needs `--billing-project`; without it the
 calls fail for a quota-project reason that has nothing to do with groups
-([`README.md:336-340`](../README.md#L336-L340)). The umbrella's local part must be exactly
+([`README.md:348-352`](../README.md#L348-L352)). The umbrella's local part must be exactly
 `gke-security-groups` ([`layers/0-foundation/variables.tf:41-45`](../layers/0-foundation/variables.tf#L41-L45)); layer 0
 refuses anything else ([`layers/0-foundation/variables.tf:58-70`](../layers/0-foundation/variables.tf#L58-L70)).
 
 **4b. Remove the creator's direct membership of the umbrella group [I].**
 Creating the umbrella makes its creator a direct `OWNER`/`MEMBER`, and GKE
 wants groups only inside it. The reference build recorded this as to do, and
-it was still in place at the end of that day ([`README.md:372-375`](../README.md#L372-L375),
+it was still in place at the end of that day ([`README.md:384-387`](../README.md#L384-L387),
 [systems `README.md:358-361`](https://github.com/platform-factory/systems/blob/87e9d412ddf80393563e25c8717643c1401b6bfd/README.md#L358-L361)). No repository gives the command. In the Admin
 console, or with `gcloud identity groups memberships delete` (this page's
 command [I]).
@@ -271,10 +271,10 @@ command [I]).
 **4c. Set "View Members" for group members, on the umbrella and on the team
 group [C].** In the Admin console. Without it GKE cannot read membership,
 and the failure looks exactly like group RBAC being switched off
-([`README.md:380-386`](../README.md#L380-L386), [`layers/2-cluster/gke.tf:118-126`](../layers/2-cluster/gke.tf#L118-L126)).
+([`README.md:392-398`](../README.md#L392-L398), [`layers/2-cluster/gke.tf:118-126`](../layers/2-cluster/gke.tf#L118-L126)).
 
 **4d. Put a person in `payments@` if you will test team access [I].** Not a
-project owner ([`README.md:375-378`](../README.md#L375-L378)). Not needed for the target state.
+project owner ([`README.md:387-390`](../README.md#L387-L390)). Not needed for the target state.
 
 - **Worked if:** `gcloud identity groups memberships list --group-email=gke-security-groups@<domain> --billing-project=<project_id>`
   shows `payments@<domain>` and no person (this page's command [I]).
@@ -290,11 +290,11 @@ project owner ([`README.md:375-378`](../README.md#L375-L378)). Not needed for th
 - **Where:** `layers/0-foundation`.
 - **Do:** uncomment `gke_security_group = "gke-security-groups@<domain>"` in
   `terraform.tfvars`, then `terraform plan` and `terraform apply`
-  ([`layers/0-foundation/terraform.tfvars.example:10-22`](../layers/0-foundation/terraform.tfvars.example#L10-L22), [`README.md:388-390`](../README.md#L388-L390)).
+  ([`layers/0-foundation/terraform.tfvars.example:10-22`](../layers/0-foundation/terraform.tfvars.example#L10-L22), [`README.md:400-402`](../README.md#L400-L402)).
 - **Creates:** one binding, `roles/container.clusterViewer` for the umbrella
   group ([`layers/0-foundation/iam.tf:172-181`](../layers/0-foundation/iam.tf#L172-L181)). The M2 apply of this step
   added fourteen resources, most of them the retired Crossplane identity
-  ([`README.md:388-398`](../README.md#L388-L398)); on today's layer 0 it should be one [I].
+  ([`README.md:400-410`](../README.md#L400-L410)); on today's layer 0 it should be one [I].
 - **Worked if:** the plan shows one resource to add, and the apply succeeds.
 - **Must be true:** step 4a; the group must exist or the binding fails the
   apply ([`layers/0-foundation/iam.tf:168-171`](../layers/0-foundation/iam.tf#L168-L171)).
@@ -350,16 +350,16 @@ service account and database would not be created [I].
   terraform plan
   terraform apply
   ```
-  ([`README.md:239-253`](../README.md#L239-L253)).
+  ([`README.md:247-261`](../README.md#L247-L261)).
 - **Order rule:** generate this plan only after step 5's apply. A plan made
   earlier reads `gke_security_group` as null, and the cluster is built with no
-  group RBAC and no error ([`README.md:312-318`](../README.md#L312-L318), [`layers/2-cluster/locals.tf:23-40`](../layers/2-cluster/locals.tf#L23-L40)).
+  group RBAC and no error ([`README.md:324-330`](../README.md#L324-L330), [`layers/2-cluster/locals.tf:23-40`](../layers/2-cluster/locals.tf#L23-L40)).
 - **Creates:** the VPC and subnet, firewall, Cloud NAT, the jump box (always
   created), Private Services Access at `10.60.0.0/16`, the public and private
   DNS zones with one wildcard record each, two reserved addresses, the
   proxy-only subnet, a DNS authorization, a Google-managed wildcard
   certificate and its map, the Cloud Armor policy `edge-external` and an
-  alert policy ([`README.md:53`](../README.md#L53), [`README.md:995-1003`](../README.md#L995-L1003)).
+  alert policy ([`README.md:53`](../README.md#L53), [`README.md:1007-1015`](../README.md#L1007-L1015)).
 - **Worked if:** the apply succeeds; `terraform output gke_security_group`
   prints your umbrella group; `terraform output edge_public_zone_name_servers`
   prints four name servers.
@@ -427,10 +427,10 @@ service account and database would not be created [I].
   waits for tenants you do not have. The manual alternative is
   `terraform init -backend-config="bucket=<project_id>-tfstate"` and
   `terraform apply` in `layers/2-cluster`, then in `layers/3-argocd`
-  ([`README.md:258-284`](../README.md#L258-L284)).
+  ([`README.md:266-292`](../README.md#L266-L292)).
 - **Creates:** the regional cluster with private nodes, a DNS-only control
   plane, Workload Identity, group RBAC, Dataplane V2, the Gateway API and
-  FQDN policy ([`layers/2-cluster/gke.tf`](../layers/2-cluster/gke.tf)); Argo CD 10.2.2 and the root
+  FQDN policy ([`layers/2-cluster/gke.tf`](../layers/2-cluster/gke.tf)); Argo CD from its Helm chart 10.2.2, and the root
   Application on your `platform-config` ([`layers/3-argocd/argocd.tf`](../layers/3-argocd/argocd.tf)).
   Argo CD then syncs, wave by wave, Config Connector, Kyverno, its policies,
   the `systems` ApplicationSet (which generates nothing yet), the Gateways,
@@ -533,7 +533,7 @@ No workflow builds or pushes images ([svc-hello `Makefile:1-9`](https://github.c
   ([svc-hello `k8s/deployment.yaml:204`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/k8s/deployment.yaml#L204)).
 - **Then:** commit `k8s/deployment.yaml` on a branch and open a pull request.
   The READMEs say `git push` to `main` ([svc-hello `README.md:224-226`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/README.md#L224-L226),
-  [`README.md:438`](../README.md#L438)), but the `main-protection` ruleset requires a pull
+  [`README.md:450`](../README.md#L450)), but the `main-protection` ruleset requires a pull
   request for every change to `main` (live read, 2026-11-30), so a direct
   push is refused [I]. Merge it; Argo CD syncs `k8s/` from `main`.
 - **Who may push:** the person pushing needs write access to the System's
@@ -590,19 +590,19 @@ This is the target state.
   PROJECT_ID=<project_id> SYSTEMS_REPO=<org>/systems ./scripts/cycle.sh down
   PROJECT_ID=<project_id> SYSTEMS_REPO=<org>/systems ./scripts/cycle.sh park
   ```
-  ([`README.md:609-626`](../README.md#L609-L626), [`README.md:513-517`](../README.md#L513-L517)).
+  ([`README.md:621-638`](../README.md#L621-L638), [`README.md:525-529`](../README.md#L525-L529)).
 - **Creates or removes:** `down` drains what the Gateways made, then destroys
   layers 3 and 2; layers 0 and 1, the database and the registry stay
-  ([`scripts/cycle.sh:928-938`](../scripts/cycle.sh#L928-L938), [`README.md:736-743`](../README.md#L736-L743)). `park` sets
+  ([`scripts/cycle.sh:928-938`](../scripts/cycle.sh#L928-L938), [`README.md:748-755`](../README.md#L748-L755)). `park` sets
   `activationPolicy: NEVER` on every Cloud SQL instance labelled `system`
-  ([`README.md:800-808`](../README.md#L800-L808)).
+  ([`README.md:812-820`](../README.md#L812-L820)).
 - **Record:** cycle 11, on the current engine: `down` 876 s with the scripted
   edge drain, `park` stopped two instances, 0 interventions
   ([`scripts/cycle-results.tsv:86-92`](../scripts/cycle-results.tsv#L86-L92)).
 - **Do not** merge a team move or a System removal while the cluster is down
-  ([`README.md:598-607`](../README.md#L598-L607)).
+  ([`README.md:610-619`](../README.md#L610-L619)).
 - **Next `up`:** add `EXPECT_FRESH=1` only if you deleted a durable resource
-  on purpose ([`README.md:766-772`](../README.md#L766-L772)). If your copy of
+  on purpose ([`README.md:778-784`](../README.md#L778-L784)). If your copy of
   `scripts/cycle-results.tsv` still holds the reference build's rows, the
   names `cloudsql/svc-hello-main` and `registry/svc-hello` are already in it
   ([`scripts/cycle-results.tsv:41`](../scripts/cycle-results.tsv#L41)); an `up` during which your instance is
@@ -623,11 +623,11 @@ This is the target state.
   its DNS endpoint ([`README.md:152-160`](../README.md#L152-L160)), `cycle.sh` does the same
   ([`scripts/cycle.sh:765-773`](../scripts/cycle.sh#L765-L773)), and the target state is reached from the
   public internet. So the target state needs neither the join nor the route
-  approval of README step 5G ([`README.md:496-511`](../README.md#L496-L511)) [I]. The jump box's
+  approval of README step 5G ([`README.md:508-523`](../README.md#L508-L523)) [I]. The jump box's
   break-glass IAP path needs `roles/iap.tunnelResourceAccessor`
   ([`README.md:176`](../README.md#L176)), also not needed here.
 - **The by-hand database user** of README step 5F
-  ([`README.md:475-494`](../README.md#L475-L494)). That was the Crossplane provider's defect; Config
+  ([`README.md:487-506`](../README.md#L487-L506)). That was the Crossplane provider's defect; Config
   Connector created the user for a scratch tenant and for a second database
   on `svc-hello` ([platform-factory-concept `docs/build-log/m2b-engine-swap.md:395-400`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2b-engine-swap.md#L395-L400)). For
   `svc-hello`'s own first database on a new project it is not recorded; see
@@ -648,16 +648,16 @@ This is the target state.
   group is missing has never been observed.
 - **Whether the by-hand database IAM user is gone for `svc-hello` under
   Config Connector.** The README says so for one scratch tenant
-  ([`README.md:491-494`](../README.md#L491-L494)); the M2b log also shows the engine creating the
+  ([`README.md:503-506`](../README.md#L503-L506)); the M2b log also shows the engine creating the
   user for `svc-hello`'s second database ([platform-factory-concept `docs/build-log/m2b-engine-swap.md:395-400`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2b-engine-swap.md#L395-L400)).
   `svc-hello`'s own `main` database was adopted, with its user, from M2
   ([platform-factory-concept `docs/build-log/m2b-engine-swap.md:578-582`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2b-engine-swap.md#L578-L582)), so its first creation on
   Config Connector has not happened. If the app logs
   `password authentication failed for user "svc-hello@<project_id>.iam"`,
-  the user is missing ([`README.md:489-490`](../README.md#L489-L490)).
+  the user is missing ([`README.md:501-502`](../README.md#L501-L502)).
 - **Whether the image push must happen inside a verify window.** In M2 it
   did: the first bring-up onboarded the tenant during `up`, and the push was
-  made while verify waited ([`README.md:450-465`](../README.md#L450-L465)). In this page's order the
+  made while verify waited ([`README.md:462-477`](../README.md#L462-L477)). In this page's order the
   tenant arrives after `up` has finished (steps 10 then 11), so no verify
   window is open during the push [I]. If you onboard the tenant before the
   first `up`, expect the M2 shape: push once the registry is Ready, and
@@ -674,7 +674,7 @@ This is the target state.
   `edge` Application reports Healthy with Gateways that carry no route, and
   how long the first cold pulls through new Artifact Registry remotes take,
   has not been observed [I]. Cycles 1 to 3 (M1) ran with no durable
-  resources, on a different platform ([`README.md:1113-1120`](../README.md#L1113-L1120)).
+  resources, on a different platform ([`README.md:1125-1132`](../README.md#L1125-L1132)).
 - **Quota and stock-outs in a new billing account.** Two cluster creates
   failed with "does not have enough resources available" in M2b
   ([platform-factory-concept `docs/build-log/m2b-engine-swap.md:1897-1906`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2b-engine-swap.md#L1897-L1906)). The M2 log says billing
@@ -691,14 +691,14 @@ This is the target state.
   Gateway, Cloud Armor) ([platform-factory-concept `docs/TRY-IT.md:384-390`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/TRY-IT.md#L384-L390)); the README's hourly
   and monthly figures are list-price arithmetic written before M3 and leave
   out the load balancers, Cloud Armor, DNS, the certificate and Cloud SQL
-  ([`README.md:64-68`](../README.md#L64-L68), [`README.md:569-575`](../README.md#L569-L575)). The DNS wait (step 8) can
+  ([`README.md:64-68`](../README.md#L64-L68), [`README.md:581-587`](../README.md#L581-L587)). The DNS wait (step 8) can
   dominate the elapsed time.
 - **Whether `networkservices.googleapis.com` is needed** for the first
   Gateway. Layer 0 left it out on purpose and says to add it if the first
   Gateway fails naming it ([`layers/0-foundation/main.tf:103-112`](../layers/0-foundation/main.tf#L103-L112)). The M3
   Gateways came up without it on the reference project, which may have had
   other APIs on; on a new project it is [I].
-- **Whether a project with no organization parent works for group RBAC**
+- **Whether a project with no organization parent is enough for group RBAC**
   (step 2's decision).
 - **Whether `podSecurityVersion: v1.36` matches your cluster.** It was read
   from the reference cluster on 2026-10-31 and is to be set to the cluster's

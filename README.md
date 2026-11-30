@@ -198,6 +198,14 @@ The node stays joined across reboots. Only a rebuilt jump box needs this again.
 
 ## Runbook: bootstrap from nothing
 
+> **Dated 2026-11-30.** The steps below cover the four Terraform layers only.
+> The ordered path for the current engine, from an empty GitHub organization
+> and an empty billing account to a first tenant served through the edge, is
+> [docs/STAND-UP.md](docs/STAND-UP.md), with
+> [docs/GITHUB-SETUP.md](docs/GITHUB-SETUP.md) and
+> [docs/VALUES-TO-CHANGE.md](docs/VALUES-TO-CHANGE.md). It is a draft written
+> from the repositories; no stand-up has been run from it.
+
 ### 1. `0-foundation` — local state, then migrate to GCS
 
 > **Already-bootstrapped infra?** The committed `backend.tf` assumes the
@@ -297,6 +305,10 @@ root plus one child Application per file in that directory, all
 > engine. Its history is in the
 > [M2b build log](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/build-log/m2b-engine-swap.md) and on
 > platform-config's `crossplane` branch.
+>
+> *Added 2026-11-30:* for the current engine, the ordered path from an empty
+> GitHub organization and an empty billing account is
+> [docs/STAND-UP.md](docs/STAND-UP.md), a draft from which no stand-up has been run.
 
 M2 adds tenants, a real Cloud SQL database and Google-Group RBAC. None of that
 is reachable by a single `terraform apply`, and the order below is not a
