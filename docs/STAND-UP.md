@@ -372,7 +372,7 @@ service account and database would not be created [I].
 - **Do:** at your parent DNS host, add NS records for `edge_domain` with the
   four values of `terraform -chdir=layers/1-network output edge_public_zone_name_servers`
   ([`layers/1-network/outputs.tf:144-147`](../layers/1-network/outputs.tf#L144-L147)). The reference build's parent
-  is Cloudflare; the step is the same at any DNS host [I].
+  zone is at a third-party DNS host; the step is the same at any host [I].
 - **Record:** done on the current engine in M3; four NS records were in place
   by 16:59Z on 2026-11-03 and the certificate was `ACTIVE` when read at 17:11Z
   ([platform-factory-concept `docs/build-log/m3-approval-boundary.md:298-305`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L298-L305)). The delegation is a

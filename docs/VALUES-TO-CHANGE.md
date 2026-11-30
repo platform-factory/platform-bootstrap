@@ -119,8 +119,8 @@ The registry paths that carry the project id are in section 5.
 
 Layer 1 builds the private zone as `internal.` in front of `edge_domain`
 ([`layers/1-network/dns.tf:29-33`](../layers/1-network/dns.tf#L29-L33)); keep `internalZone` equal to it. The
-parent DNS host is outside every repository: the reference's is Cloudflare,
-named only in comments and descriptions ([`layers/1-network/variables.tf:115`](../layers/1-network/variables.tf#L115),
+parent DNS host is outside every repository: the reference's is named only
+in comments and descriptions ([`layers/1-network/variables.tf:115`](../layers/1-network/variables.tf#L115),
 [`layers/1-network/dns.tf:1-8`](../layers/1-network/dns.tf#L1-L8)).
 
 ## 4. Workspace or Cloud Identity domain, and group addresses (`thecloudgeek.io`)

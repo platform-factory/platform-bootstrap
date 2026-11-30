@@ -186,9 +186,9 @@ ORG=<your-org>
 gh repo create $ORG/<repo> --public
 git clone https://github.com/platform-factory/<repo>
 cd <repo>
-# edit every value in VALUES-TO-CHANGE.md for this repo that does not wait
-# on a Google Cloud output (all of them do not: you choose project id, domain
-# and edge domain before step 1)
+# edit every value in VALUES-TO-CHANGE.md for this repo. You choose the
+# project id, the domain and the edge domain now, so none of them waits on
+# Google Cloud.
 git remote add mine https://github.com/$ORG/<repo>
 git push mine main
 ```
