@@ -356,6 +356,12 @@ gcloud services enable cloudidentity.googleapis.com --project=platform-factory-r
 > `cloudasset` is now in `0-foundation/main.tf`, because M2b's pre-session
 > read of the engine's permissions uses it (ADR-0019 §5); codifying the other
 > two or switching them off again is still open work.
+>
+> *2026-12-01:* `cloudidentity` is now in `0-foundation/main.tf` as well, so
+> a new project gets it from the layer-0 apply
+> ([docs/STAND-UP.md](docs/STAND-UP.md), step 3). That line has not been
+> applied to the reference project: there the API stays enabled by hand
+> until the next layer-0 apply. `policytroubleshooter` is still open work.
 
 ```
 gcloud identity groups create gke-security-groups@thecloudgeek.io \
@@ -1027,6 +1033,12 @@ the PSA range (Runbook step 5G, not done on 2026-09-16, not re-checked
 since). Done on 2026-11-29: removing the Crossplane identity (#27). Layer 0
 no longer declares it (#36), and the layer-0 apply of the same day deleted
 it (Status, above).
+
+*2026-12-01:* `cloudidentity` is declared in layer 0 from this date and is
+**not yet applied to the reference project**. The next layer-0 apply will
+show one resource to add, for an API that is already enabled, and C-01
+counts that apply. `policytroubleshooter` is still neither codified nor
+disabled.
 
 ### M2, as recorded on 2026-09-17
 

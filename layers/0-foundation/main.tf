@@ -112,6 +112,17 @@ locals {
     # change and one more layer-0 apply, counted by C-01.]
     "certificatemanager.googleapis.com", # certificate, DNS authorization, certificate map (1-network/edge_certs.tf)
     "dns.googleapis.com",                # Cloud DNS zones and records (1-network/dns.tf)
+
+    # Added 2026-12-01 for a stand-up from an empty project
+    # (docs/STAND-UP.md, step 3). Nothing in the platform calls it: it is
+    # what the operator's `gcloud identity groups` calls need on the project
+    # they pass as --billing-project (README, runbook step 5A). On the
+    # reference project it was enabled by hand on 2026-09-16, so there this
+    # line only brings an API that is already on under Terraform, and the
+    # apply that does so is one more layer-0 apply, counted by C-01.
+    # policytroubleshooter, the other API enabled by hand that day, stays
+    # out: it was a diagnostic and no step needs it.
+    "cloudidentity.googleapis.com", # quota project for `gcloud identity groups` (README, runbook step 5A)
   ]
 }
 
