@@ -157,8 +157,8 @@ a ruleset, and the reference build's one external route merged because the
 owner lifted the rule ([platform-factory-concept `docs/build-log/m3-approval-boundary.md:441-448`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L441-L448));
 the target state forbids that.
 
-**Which identity does what** [I]. Three roles, and every command on this
-page says whose it is:
+**Which identity does what** [I]. Three roles; each section below says
+whose its commands are:
 
 - **The setup identity** creates the organization in the web interface and
   so becomes its owner, invites the author and the approver as members, and
@@ -180,8 +180,8 @@ maintainer without explicitly adding yourself to the optional array of
 owner, who can edit or lift any ruleset, as the reference build's owner did,
 and a member of `security` and `plan-test-reviewers`. GitHub still would not
 count the author's approval of their own pull request, but the conditions the
-target state rests on ("the author: not in `security`", nobody able to lift
-the rule unnoticed) would be false, and the stand-up would prove nothing.
+target state rests on (the author not in `security`, and the author unable
+to lift the rule) would be false, and the stand-up would prove nothing.
 
 ## 2. The teams `platform` and `security` [I]
 
