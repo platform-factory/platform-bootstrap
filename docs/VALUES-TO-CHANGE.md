@@ -6,17 +6,24 @@
 > reading, not by running ([STAND-UP.md](STAND-UP.md#not-known-until-someone-runs-it)).
 > The build remains "meant to be read, argued with and copied in part, not
 > installed" ([platform-factory-concept `README.md:15-16`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/README.md#L15-L16)).
+>
+> *2026-12-01:* corrected after a cold read of the three pages on that date.
+> Changed in substance: which rows wait on Google Cloud (only
+> `podSecurityVersion`, now set in STAND-UP step 10b), the `region` row's
+> list of places, the commit the relative links were checked against, and one
+> citation. Still nothing on this page has been run.
 
 ## Pinned commits
 
 Line numbers drift, so every link to another repository below is a permalink
-at one of these commits. Links into `platform-bootstrap` are relative and
-point at this branch, which was cut from `main` at
-`00fb25f8c7b41aa462032ff75d01f1901765ed9b`.
+at one of these commits. Links into `platform-bootstrap` are relative: they
+resolve against whatever commit of `platform-bootstrap` you have checked out.
+The three pages were last checked against `main` at
+`9fd602470f79f3b600679898f79e89906c024dc0`.
 
 | Repository | Commit read |
 |---|---|
-| `platform-bootstrap` | `00fb25f8c7b41aa462032ff75d01f1901765ed9b` |
+| `platform-bootstrap` | `9fd602470f79f3b600679898f79e89906c024dc0` |
 | `platform-roles` | `eb42cc19fe9c563a32762bb9e52fdcf3d89a132d` |
 | `platform-config` | `0124fd28cd83148c30f1f127ae89a297dcee6220` |
 | `systems` | `87e9d412ddf80393563e25c8717643c1401b6bfd` |
@@ -42,6 +49,14 @@ project id, `<domain>` your Workspace or Cloud Identity domain,
 `<edge_domain>` the public DNS name you delegate (the reference uses
 `ref.thecloudgeek.io`, a subdomain of its Workspace domain; yours need not
 be), `<region>` (`us-central1` unless you change it, below).
+
+**When to edit.** Every row is written before the first push (STAND-UP step
+0), from values you choose, except `podSecurityVersion`, which is read from
+your cluster in STAND-UP step 10b. Four rows describe their value as a
+Terraform output (`network`, `googleServiceAccount`, `externalZone`,
+`internalZone`); each output is a fixed string built from your project id,
+the network name or the edge domain, so you can write it before the output
+exists, in the form the row gives [I].
 
 Every value in `platform-config/environments/reference.yaml` is also written
 in Terraform; the two are kept in step by review, not by a mechanism
@@ -101,8 +116,8 @@ it as `<project_id>-tfstate` in every layer ([`layers/0-foundation/main.tf:7-9`]
 | [`scripts/cycle.sh:173`](../scripts/cycle.sh#L173) | Override (`PROJECT_ID`; `BUCKET` derives from it) | `platform-factory-ref` | `<project_id>` on every `cycle.sh` call |
 | [platform-roles `terraform/providers.tf:20`](https://github.com/platform-factory/platform-roles/blob/eb42cc19fe9c563a32762bb9e52fdcf3d89a132d/terraform/providers.tf#L20) | TF var (`project_id`) | `platform-factory-ref` | `<project_id>` in `platform-roles/terraform/terraform.tfvars` |
 | [platform-config `environments/reference.yaml:28`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/environments/reference.yaml#L28) | Literal (`projectID`) | `platform-factory-ref` | `<project_id>` |
-| [platform-config `environments/reference.yaml:45`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/environments/reference.yaml#L45) | Literal (`network`) | `projects/platform-factory-ref/global/networks/platform-factory-ref` | `projects/<project_id>/global/networks/<network_name>`; layer 1's `network_path` output ([`layers/1-network/outputs.tf:124-127`](../layers/1-network/outputs.tf#L124-L127)) |
-| [platform-config `config-connector/configconnector.yaml:32`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/config-connector/configconnector.yaml#L32) | Literal (`googleServiceAccount`) | `config-connector@platform-factory-ref.iam.gserviceaccount.com` | `config-connector@<project_id>.iam.gserviceaccount.com`; layer 0's `config_connector_service_account_email` output |
+| [platform-config `environments/reference.yaml:45`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/environments/reference.yaml#L45) | Literal (`network`) | `projects/platform-factory-ref/global/networks/platform-factory-ref` | `projects/<project_id>/global/networks/<network_name>`; layer 1's `network_path` output ([`layers/1-network/outputs.tf:124-127`](../layers/1-network/outputs.tf#L124-L127)), which is this string, so write it at step 0 (`<network_name>` is `platform-factory-ref` unless you set it in step 7) |
+| [platform-config `config-connector/configconnector.yaml:32`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/config-connector/configconnector.yaml#L32) | Literal (`googleServiceAccount`) | `config-connector@platform-factory-ref.iam.gserviceaccount.com` | `config-connector@<project_id>.iam.gserviceaccount.com`; layer 0's `config_connector_service_account_email` output, which is this address (account id `config-connector`, [`layers/0-foundation/iam.tf:109`](../layers/0-foundation/iam.tf#L109)), so write it at step 0 |
 | [svc-hello `k8s/deployment.yaml:132`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/k8s/deployment.yaml#L132) | Literal (Cloud SQL Auth Proxy instance) | `platform-factory-ref:us-central1:svc-hello-main` | `<project_id>:<region>:svc-hello-main` |
 | [svc-hello `k8s/deployment.yaml:225`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/k8s/deployment.yaml#L225) | Literal (`DB_USER`) | `svc-hello@platform-factory-ref.iam` | `svc-hello@<project_id>.iam` |
 | [svc-hello `Makefile:24`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/Makefile#L24) | Override (`PROJECT`) | `platform-factory-ref` | `make … PROJECT=<project_id>`, or edit the default |
@@ -167,9 +182,9 @@ are public upstream images pulled directly.
 |---|---|---|---|
 | [`layers/0-foundation/variables.tf:13-17`](../layers/0-foundation/variables.tf#L13-L17) | TF var, no default (`billing_account`) | not in any repository (gitignored tfvars) | your billing account id |
 | [`layers/0-foundation/variables.tf:19-29`](../layers/0-foundation/variables.tf#L19-L29) | TF var (`org_id`, `folder_id`), default null | not recorded | your organization or folder, or neither (STAND-UP step 2) |
-| [`layers/0-foundation/variables.tf:31-35`](../layers/0-foundation/variables.tf#L31-L35) | TF var (`region`) | `us-central1` | optional. If changed: `region` and `registryLocation` and the three registry paths in `reference.yaml` ([platform-config `environments/reference.yaml:32`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/environments/reference.yaml#L32), [platform-config `environments/reference.yaml:51`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/environments/reference.yaml#L51)), `REGION` in `cycle.sh` ([`scripts/cycle.sh:176`](../scripts/cycle.sh#L176)) and the Makefile, `jumpbox_zone` ([`layers/1-network/variables.tf:82-86`](../layers/1-network/variables.tf#L82-L86)), the claim's `region` and the claims schema's enum ([platform-config `charts/claims/values.schema.json:81`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/charts/claims/values.schema.json#L81)), and the connection name in `deployment.yaml`. This page recommends keeping `us-central1` [I] |
+| [`layers/0-foundation/variables.tf:31-35`](../layers/0-foundation/variables.tf#L31-L35) | TF var (`region`) | `us-central1` | optional, and changing it is not a listed, checked path. If changed: `region` and `registryLocation` and the two registry paths in `reference.yaml` ([platform-config `environments/reference.yaml:32`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/environments/reference.yaml#L32), [platform-config `environments/reference.yaml:51-53`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/environments/reference.yaml#L51-L53)), the Kyverno registry in `apps/kyverno.yaml` ([platform-config `apps/kyverno.yaml:65`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/apps/kyverno.yaml#L65)), `REGION` in `cycle.sh` ([`scripts/cycle.sh:176`](../scripts/cycle.sh#L176)) and the Makefile ([svc-hello `Makefile:23`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/Makefile#L23)), `jumpbox_zone` ([`layers/1-network/variables.tf:82-86`](../layers/1-network/variables.tf#L82-L86)), the claim's `region` ([svc-hello `claims.yaml:32`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/claims.yaml#L32)) and the claims schema's enum ([platform-config `charts/claims/values.schema.json:81`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/charts/claims/values.schema.json#L81)), the connection name and the image line in `deployment.yaml` ([svc-hello `k8s/deployment.yaml:132`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/k8s/deployment.yaml#L132), [svc-hello `k8s/deployment.yaml:204`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/k8s/deployment.yaml#L204)). These checks keep `us-central1` and are not on any list: `svc-hello`'s image-tag step greps for `image: us-central1-docker.pkg.dev` and fails on another region ([svc-hello `.github/workflows/validate.yml:102`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/.github/workflows/validate.yml#L102)); `platform-config`'s check 7 feeds a claim with `"region": "us-central1"` and expects that region on the instance ([platform-config `scripts/check_charts.py:487`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/scripts/check_charts.py#L487), [platform-config `scripts/check_charts.py:510`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/scripts/check_charts.py#L510)), whatever your `claims.yaml` says. More test claims name `us-central1` and pass only while the schema's enum lists it ([platform-config `scripts/check_charts.py:352`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/scripts/check_charts.py#L352), [platform-config `scripts/check_charts.py:1183`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/scripts/check_charts.py#L1183), `tests/charts/cases.yaml` lines 200-299, [svc-hello `.github/checks/must-fail.yaml:8`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/.github/checks/must-fail.yaml#L8) and lines 13 and 18). Found by `git grep -n us-central1` in the six repositories at the pinned commits; `systems`, `edge-config` and `platform-roles` hold none. This page recommends keeping `us-central1` [I] |
 | [`layers/2-cluster/terraform.tfvars.example:13-18`](../layers/2-cluster/terraform.tfvars.example#L13-L18) | TF var (`node_locations`), default null | unset | set only after a stock-out |
-| [platform-config `environments/reference.yaml:104`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/environments/reference.yaml#L104) | Literal (`podSecurityVersion`) | `v1.36` | your cluster's minor version, read with `kubectl version` after step 10 ([platform-config `environments/reference.yaml:99-103`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/environments/reference.yaml#L99-L103)) |
+| [platform-config `environments/reference.yaml:104`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/environments/reference.yaml#L104) | Literal (`podSecurityVersion`) | `v1.36` | your cluster's minor version, read with `kubectl version` and set by pull request in STAND-UP step 10b, the one row that waits for the cluster ([platform-config `environments/reference.yaml:99-103`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/environments/reference.yaml#L99-L103)) |
 | [platform-config `environments/reference.yaml:91`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/environments/reference.yaml#L91) and [platform-config `environments/reference.yaml:97`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/environments/reference.yaml#L97) | Literal (`privateServicesRange`, `proxyOnlyRange`) | `10.60.0.0/16`, `10.40.0.0/23` | unchanged unless you change layer 1's `psa_range_*` or `proxy_only_cidr` |
 | [`scripts/cycle-results.tsv`](../scripts/cycle-results.tsv) | Literal (data) | 91 rows of the reference build's cycles | optional: keep, or empty it to the header row in your copy so cycle numbers and the adoption check's memory are yours (STAND-UP step 15) |
 
@@ -215,8 +230,8 @@ that ties namespaces, Gateways and policies together
 
 **Attribution.** `NOTICE` and `CITATION.cff` in each repository name the
 original repositories (for example [`NOTICE:6`](../NOTICE#L6), [`CITATION.cff:11-12`](../CITATION.cff#L11-L12)).
-They are the attribution the Apache-2.0 licence asks you to keep
-([`README.md:957-960`](../README.md#L957-L960)). Leave them.
+The README says "the attribution to keep is in NOTICE, and CITATION.cff says
+how to cite it" ([`README.md:958-960`](../README.md#L958-L960)). Leave them.
 
 **Test data that does not reach the cloud.** `platform-roles`' two must-fail
 fixtures carry the reference project id as a variable default
