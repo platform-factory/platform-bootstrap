@@ -216,7 +216,7 @@ that ties namespaces, Gateways and policies together
 **Attribution.** `NOTICE` and `CITATION.cff` in each repository name the
 original repositories (for example [`NOTICE:6`](../NOTICE#L6), [`CITATION.cff:11-12`](../CITATION.cff#L11-L12)).
 They are the attribution the Apache-2.0 licence asks you to keep
-([`README.md:951-954`](../README.md#L951-L954)). Leave them.
+([`README.md:957-960`](../README.md#L957-L960)). Leave them.
 
 **Test data that does not reach the cloud.** `platform-roles`' two must-fail
 fixtures carry the reference project id as a variable default
