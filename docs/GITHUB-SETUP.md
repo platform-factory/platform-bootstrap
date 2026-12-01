@@ -8,6 +8,13 @@
 > this page's own and is [I] unless it is cited. The build remains "meant to
 > be read, argued with and copied in part, not installed"
 > ([platform-factory-concept `README.md:15-16`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/README.md#L15-L16)).
+>
+> *2026-12-01:* corrected after a cold read of the three pages on that date.
+> Changed in substance: which identity runs which command (sections 1 to 5
+> and the plan test), a team `authors` that gives the author write access
+> (sections 2 and 4), the commands that leave files out and commit before
+> the first push (section 3), the plan test's delete, and citations. Still
+> none of the commands on this page has been run.
 
 This page is step 0 of [STAND-UP.md](STAND-UP.md). The values to edit while
 you copy the repositories are in [VALUES-TO-CHANGE.md](VALUES-TO-CHANGE.md).
@@ -15,8 +22,10 @@ you copy the repositories are in [VALUES-TO-CHANGE.md](VALUES-TO-CHANGE.md).
 ## Why the GitHub side matters here
 
 The design's rule is that a change stays in the team's repository unless
-someone outside the team must approve it, and the build enforces those
-approvals with GitHub alone ([edge-config `README.md:17-29`](https://github.com/platform-factory/edge-config/blob/dcc272a8ea37111515a57424eb70b3c0ddac6744/README.md#L17-L29)). Nothing in the cluster
+someone outside the team must approve it, and the approvals "are enforced by
+GitHub alone, where they are enforced at all"
+([platform-factory-concept `README.md:3-5`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/README.md#L3-L5), [platform-factory-concept `README.md:8-10`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/README.md#L8-L10)). In `edge-config`
+that is a rule of the repository's ruleset ([edge-config `README.md:19-24`](https://github.com/platform-factory/edge-config/blob/dcc272a8ea37111515a57424eb70b3c0ddac6744/README.md#L19-L24)). Nothing in the cluster
 checks that a merged route was approved ([edge-config `README.md:141-145`](https://github.com/platform-factory/edge-config/blob/dcc272a8ea37111515a57424eb70b3c0ddac6744/README.md#L141-L145)). So a
 stand-up that gets the rulesets wrong can still reach the target state and
 prove nothing. The one approval the target state depends on is `security`'s
@@ -52,13 +61,19 @@ The page "About rulesets", read the same day, ties rulesets that apply to
 several repositories of an organization to the Team and Enterprise plans and
 says nothing about this rule
 ([docs.github.com, about rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)).
-The design repo records the rule as "generally available 2026-02-17 [I]"
-([platform-factory-concept `docs/adr/0021-the-approval-boundary-on-the-config-connector-engine.md:245-249`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/adr/0021-the-approval-boundary-on-the-config-connector-engine.md#L245-L249)).
+The design repo records the rule as "generally available 2026-02-17 [I;
+re-read before the change]"
+([platform-factory-concept `docs/adr/0021-the-approval-boundary-on-the-config-connector-engine.md:245-247`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/adr/0021-the-approval-boundary-on-the-config-connector-engine.md#L245-L247)).
 Neither page says the rule needs a paid plan, and neither says it does not.
 This page states no plan requirement.
 
 **The five-minute test** (this page's commands [I]). One throwaway public
-repository, one team, one ruleset:
+repository, one team, one ruleset. It needs the organization of section 1,
+with the author and the approver as members; the setup identity of section 1
+runs the commands below, and the author is the one who opens the pull
+requests. The setup identity becomes a maintainer of `plan-test-reviewers`
+by creating it (section 1); that does not change the test, which needs only
+the author outside the team and the approver inside it.
 
 ```
 ORG=<your-org>
@@ -66,6 +81,9 @@ gh repo create $ORG/plan-test --public --add-readme
 gh api orgs/$ORG/teams -f name=plan-test-reviewers -f privacy=closed
 gh api -X PUT orgs/$ORG/teams/plan-test-reviewers/memberships/<approver-login> -f role=member
 gh api -X PUT orgs/$ORG/teams/plan-test-reviewers/repos/$ORG/plan-test -f permission=push
+# The author pushes the test branches, so it needs write here; GitHub sends
+# it an invitation to accept first.
+gh api -X PUT repos/$ORG/plan-test/collaborators/<author-login> -f permission=push
 TEAM_ID=$(gh api orgs/$ORG/teams/plan-test-reviewers --jq .id)
 cat > /tmp/plan-test.json <<EOF
 {"name":"plan-test","target":"branch","enforcement":"active",
@@ -92,7 +110,15 @@ Then, as the author identity (not in the team), open a pull request that adds
   state's approval cannot be enforced on your plan, and the stand-up cannot
   reach it as defined. Record the error text.
 
-Delete the test repository afterwards (`gh repo delete $ORG/plan-test`).
+Delete the test repository afterwards. Deleting needs the `delete_repo`
+scope, which is not among the minimum scopes of `gh auth login` (`repo`,
+`read:org`, `gist`), and `--yes` deletes without a prompt (`gh repo delete
+--help` and `gh auth login --help`, gh 2.103.3):
+
+```
+gh auth refresh -s delete_repo
+gh repo delete $ORG/plan-test --yes
+```
 
 ## Which repositories, and why the others are not needed
 
@@ -131,18 +157,66 @@ a ruleset, and the reference build's one external route merged because the
 owner lifted the rule ([platform-factory-concept `docs/build-log/m3-approval-boundary.md:441-448`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L441-L448));
 the target state forbids that.
 
+**Which identity does what** [I]. Three roles, and every command on this
+page says whose it is:
+
+- **The setup identity** creates the organization in the web interface and
+  so becomes its owner, invites the author and the approver as members, and
+  runs every command of the plan test and of sections 2 to 5: the teams,
+  the repositories and their first push, the team access and the rulesets.
+  It may be the approver or a third identity. It must not be the author.
+- **The author** accepts the invitation, then pushes branches and opens the
+  pull requests: the plan test's, and those of STAND-UP steps 10b to 14.
+- **The approver** accepts the invitation and approves; it is the only
+  member of `security` once section 2 is done.
+
+Why the setup identity must not be the author: whoever creates the
+organization is its owner, and whoever creates a team through the API is
+its maintainer. GitHub's REST documentation for "Create a team" (read
+2026-12-01): "When you create a new team, you automatically become a team
+maintainer without explicitly adding yourself to the optional array of
+`maintainers`"
+([docs.github.com, REST teams](https://docs.github.com/en/rest/teams/teams#create-a-team)). An author who ran this page would be an
+owner, who can edit or lift any ruleset, as the reference build's owner did,
+and a member of `security` and `plan-test-reviewers`. GitHub still would not
+count the author's approval of their own pull request, but the conditions the
+target state rests on ("the author: not in `security`", nobody able to lift
+the rule unnoticed) would be false, and the stand-up would prove nothing.
+
 ## 2. The teams `platform` and `security` [I]
 
 The names are fixed by CODEOWNERS ([`.github/CODEOWNERS:1`](../.github/CODEOWNERS#L1),
 [edge-config `.github/CODEOWNERS:1-2`](https://github.com/platform-factory/edge-config/blob/dcc272a8ea37111515a57424eb70b3c0ddac6744/.github/CODEOWNERS#L1-L2), [platform-roles `.github/CODEOWNERS:1-5`](https://github.com/platform-factory/platform-roles/blob/eb42cc19fe9c563a32762bb9e52fdcf3d89a132d/.github/CODEOWNERS#L1-L5)) and by the team id
 in `edge-config`'s ruleset (below).
 
+Run as the setup identity, once the author and the approver have accepted
+their invitations to the organization:
+
 ```
 gh api orgs/<org>/teams -f name=platform -f privacy=closed
 gh api orgs/<org>/teams -f name=security -f privacy=closed
+gh api orgs/<org>/teams -f name=authors -f privacy=closed
 gh api -X PUT orgs/<org>/teams/platform/memberships/<approver-login> -f role=member
 gh api -X PUT orgs/<org>/teams/security/memberships/<approver-login> -f role=member
+gh api -X PUT orgs/<org>/teams/authors/memberships/<author-login> -f role=member
 ```
+
+`authors` is this page's team for the author's write access (section 4); no
+CODEOWNERS file and no ruleset names it, so it gives the author no place in
+`security` or `platform`.
+
+The setup identity is now a maintainer of all three teams, because it
+created them (section 1). If the setup identity is not the approver, take it
+out of `security`, then check that the approver is the only member:
+
+```
+gh api -X DELETE orgs/<org>/teams/security/memberships/<setup-login>
+gh api orgs/<org>/teams/security/members --jq '.[].login'
+```
+
+The last command must print only `<approver-login>`. The setup identity's
+place in `platform` and `authors` is harmless: no ruleset requires a
+`platform` approval, and as owner it has write access anyway.
 
 Who is in which team:
 
@@ -150,7 +224,8 @@ Who is in which team:
 - **The author:** not in `security`. Whether the author is in `platform` is
   your choice; nothing on the path requires a `platform` approval, because no
   ruleset turns on code-owner review (below). The author needs write access
-  to the six repositories to push branches, by a team or as a collaborator.
+  to the six repositories to push branches: this page gives it through the
+  team `authors` (above, and section 4).
 - **Nobody else in `security`** who might author an `external/` change. A
   required reviewer's approval does not count from the pull request's author.
 
@@ -160,8 +235,11 @@ access: the GitHub API refused the listing to the token used
 recorded rulesets, team 18810691 is `security`: the record's index names team
 `security` for the step that added it ([.github `rulesets/README.md:13-20`](https://github.com/platform-factory/.github/blob/3b00f5fd6416984252a7218c95c214834d2bf940/rulesets/README.md#L13-L20)).
 Team 18810690, the reviewer in `svc-hello`'s disabled `class-wall` ruleset,
-is taken to be `platform` from `factory-controls`' description of that entry
-([factory-controls `README.md:58-61`](https://github.com/platform-factory/factory-controls/blob/5fed19b3657845e5c9abf38fe80e3340eac6bfe1/README.md#L58-L61)) [I]. Your ids will differ.
+is taken to be `platform` from `factory-controls`' description of that entry:
+it names team `platform` for the first of two required-reviewers entries and
+puts the second, the wall entry (`class-wall`), in its own ruleset because
+GitHub refuses two such entries "for one team in one ruleset"
+([factory-controls `README.md:59-71`](https://github.com/platform-factory/factory-controls/blob/5fed19b3657845e5c9abf38fe80e3340eac6bfe1/README.md#L59-L71)) [I]. Your ids will differ.
 
 ## 3. The six repositories: create fresh, edit, push once
 
@@ -179,19 +257,43 @@ break with forks, none of it tested:
 - Nothing on the path depends on the fork relation, so nothing is lost by
   not forking.
 
-For each of the six:
+For each of the six, as the setup identity (the author has no write access
+until section 4), from one working directory:
 
 ```
 ORG=<your-org>
-gh repo create $ORG/<repo> --public
-git clone https://github.com/platform-factory/<repo>
-cd <repo>
-# edit every value in VALUES-TO-CHANGE.md for this repo. You choose the
-# project id, the domain and the edge domain now, so none of them waits on
-# Google Cloud.
-git remote add mine https://github.com/$ORG/<repo>
+R=<repo>
+mkdir -p ~/aside            # the three files steps 11, 12 and 14 add back
+gh repo create $ORG/$R --public
+git clone https://github.com/platform-factory/$R
+cd $R
+# 1. Edit every value in VALUES-TO-CHANGE.md for this repo. You choose the
+#    project id, the domain and the edge domain now, so none of them waits on
+#    Google Cloud (only podSecurityVersion waits: STAND-UP step 10b).
+# 2. Leave out this repo's files: run its line from the table below.
+git add -A
+git commit -m "Copy for $ORG: environment values changed, files left out"
+git remote add mine https://github.com/$ORG/$R
 git push mine main
+cd ..
 ```
+
+| Repository | Step 2 of the snippet |
+|---|---|
+| `platform-bootstrap`, `platform-roles`, `platform-config` | nothing to leave out |
+| `systems` | `cp tenants/svc-hello.yaml ~/aside/ && git rm tenants/svc-hello.yaml tenants/svc-ledger.yaml` |
+| `svc-hello` | `cp claims.yaml ~/aside/ && git rm claims.yaml` |
+| `edge-config` | `cp external/svc-hello/hello-internal.yaml ~/aside/ && git rm external/svc-hello/hello-internal.yaml` |
+
+These are the four files of STAND-UP step 0 and of
+[VALUES-TO-CHANGE.md](VALUES-TO-CHANGE.md#6-anything-else): `svc-ledger.yaml` is deleted for good, the
+other three wait in `~/aside`. Before `git add -A`, `git status` should list
+only your edits and these removals. If you have run `terraform init` in the
+`platform-bootstrap` or `platform-roles` clone (the stand-up does not until
+step 2), it has added hashes to the committed `.terraform.lock.hcl` files;
+discard them first, as STAND-UP step 2 says:
+`git checkout -- layers/*/.terraform.lock.hcl` in `platform-bootstrap`,
+`git checkout -- terraform/.terraform.lock.hcl` in `platform-roles`.
 
 This carries the reference history, which is harmless. Push only `main`.
 
@@ -199,9 +301,14 @@ This carries the reference history, which is harmless. Push only `main`.
 add them by pull request): `systems/tenants/svc-hello.yaml` (step 11),
 `svc-hello/claims.yaml` (step 12), `edge-config/external/svc-hello/hello-internal.yaml`
 (step 14). Also delete `systems/tenants/svc-ledger.yaml` for good. Do it in
-the first push, before the ruleset exists; after that, removing a tenant file
-needs its name in `retired.yaml` ([systems `retired.yaml:9-17`](https://github.com/platform-factory/systems/blob/87e9d412ddf80393563e25c8717643c1401b6bfd/retired.yaml#L9-L17)) and a retired name
-cannot come back ([systems `retired.yaml:16-17`](https://github.com/platform-factory/systems/blob/87e9d412ddf80393563e25c8717643c1401b6bfd/retired.yaml#L16-L17)).
+the first push, before the ruleset exists (the table above gives the
+commands); after that, removing a tenant file needs its name in
+`retired.yaml` ([systems `retired.yaml:9-17`](https://github.com/platform-factory/systems/blob/87e9d412ddf80393563e25c8717643c1401b6bfd/retired.yaml#L9-L17)), and a retired name cannot be used
+again until a person has deleted the last durable resource carrying it and
+taken the name off the list: "A name comes off only after a person has
+deleted the last durable resource carrying it" ([systems `retired.yaml:13-14`](https://github.com/platform-factory/systems/blob/87e9d412ddf80393563e25c8717643c1401b6bfd/retired.yaml#L13-L14)), and until
+then `charts/system` "refuses to render a System whose name is on it"
+([systems `retired.yaml:16-17`](https://github.com/platform-factory/systems/blob/87e9d412ddf80393563e25c8717643c1401b6bfd/retired.yaml#L16-L17)).
 
 **Edit before the first push** ([VALUES-TO-CHANGE.md](VALUES-TO-CHANGE.md)):
 every `platform-factory/` and `@platform-factory/` reference, every
@@ -222,11 +329,20 @@ The reference access levels could not be read (above). What the path needs:
 | `edge-config` | write | **write** | The required reviewer team needs write access for its approval to count ([platform-factory-concept `docs/build-log/m3-approval-boundary.md:131-136`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L131-L136)); CODEOWNERS names both ([edge-config `.github/CODEOWNERS:1-2`](https://github.com/platform-factory/edge-config/blob/dcc272a8ea37111515a57424eb70b3c0ddac6744/.github/CODEOWNERS#L1-L2)). |
 | `svc-hello` | write | read (public) | CODEOWNERS names `platform` ([svc-hello `.github/CODEOWNERS:1`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/.github/CODEOWNERS#L1)). |
 
+As the setup identity:
+
 ```
 gh api -X PUT orgs/<org>/teams/platform/repos/<org>/<repo> -f permission=push
 gh api -X PUT orgs/<org>/teams/security/repos/<org>/edge-config -f permission=push
 gh api -X PUT orgs/<org>/teams/security/repos/<org>/platform-roles -f permission=push
+for r in platform-bootstrap platform-roles platform-config systems edge-config svc-hello; do
+  gh api -X PUT orgs/<org>/teams/authors/repos/<org>/$r -f permission=push
+done
 ```
+
+The loop gives the author, through `authors`, write access to all six
+repositories, so the author can push branches and merge the pull requests
+that need no approval.
 
 GitHub treats a CODEOWNERS entry whose team lacks write access as invalid
 [I]; giving write access as above avoids that.
@@ -336,7 +452,8 @@ with one more rule after `deletion`:
       "required_status_checks": [{"context": "go-test", "integration_id": 15368}]}}
 ```
 
-**Apply** (this page's commands [I]):
+**Apply** (this page's commands [I]), as the setup identity, which owns the
+organization and so may create rulesets:
 
 ```
 ORG=<your-org>
@@ -387,7 +504,7 @@ on the path; replace `@platform-factory/` with `@<org>/` in each:
 The other five (`m4-probe`, `platform-knowledge`, `svc-ledger`,
 `svc-onboard`, `template-service`) are in repositories you do not copy.
 CODEOWNERS requests reviews; it blocks nothing, because no ruleset sets
-`require_code_owner_review` ([edge-config `README.md:25-29`](https://github.com/platform-factory/edge-config/blob/dcc272a8ea37111515a57424eb70b3c0ddac6744/README.md#L25-L29)).
+`require_code_owner_review` ([edge-config `README.md:28-30`](https://github.com/platform-factory/edge-config/blob/dcc272a8ea37111515a57424eb70b3c0ddac6744/README.md#L28-L30)).
 
 ## 6. Actions settings the workflows rely on [I]
 
@@ -408,11 +525,14 @@ What they need from the organization:
 - **Allowed actions:** at least GitHub's own actions and
   `hashicorp/setup-terraform`. If you restrict to "actions created by
   GitHub", `platform-roles`' check fails at that step.
-- **Cross-repository checkouts with no token.** Four workflows check out
-  another repository of your organization (`systems`, and in `svc-hello`
-  also `platform-config`) without a token, because the repositories are
-  public ([edge-config `.github/workflows/check.yml:41-47`](https://github.com/platform-factory/edge-config/blob/dcc272a8ea37111515a57424eb70b3c0ddac6744/.github/workflows/check.yml#L41-L47), [platform-config `.github/workflows/charts.yml:31-37`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/.github/workflows/charts.yml#L31-L37),
-  [svc-hello `.github/workflows/validate.yml:304-317`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/.github/workflows/validate.yml#L304-L317)). They break if a repository is
+- **Cross-repository checkouts with no token.** Three workflows, with four
+  checkout steps between them, check out another repository of your
+  organization without a token, because the repositories are public:
+  `edge-config`'s `check.yml` checks out `systems`
+  ([edge-config `.github/workflows/check.yml:41-47`](https://github.com/platform-factory/edge-config/blob/dcc272a8ea37111515a57424eb70b3c0ddac6744/.github/workflows/check.yml#L41-L47)), `platform-config`'s `charts.yml` checks
+  out `systems` ([platform-config `.github/workflows/charts.yml:31-37`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/.github/workflows/charts.yml#L31-L37)), and `svc-hello`'s
+  `validate.yml` checks out `platform-config` and `systems`
+  ([svc-hello `.github/workflows/validate.yml:304-317`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/.github/workflows/validate.yml#L304-L317)). They break if a repository is
   private (assumption 1). The repository names in those `checkout` steps are
   must-change values.
 - **The job names are the check names.** Renaming `route files` or `go-test`
