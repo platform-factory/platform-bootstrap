@@ -34,8 +34,8 @@ the author.
 
 ## The order on this page
 
-1. Run the plan test.
-2. Create the organization and the two teams.
+1. Create the organization (section 1), then run the plan test in it.
+2. Create the three teams.
 3. Create the six repositories, edit the values, push `main` once, directly,
    without the target state's three files.
 4. Give the teams access.
@@ -81,8 +81,8 @@ gh repo create $ORG/plan-test --public --add-readme
 gh api orgs/$ORG/teams -f name=plan-test-reviewers -f privacy=closed
 gh api -X PUT orgs/$ORG/teams/plan-test-reviewers/memberships/<approver-login> -f role=member
 gh api -X PUT orgs/$ORG/teams/plan-test-reviewers/repos/$ORG/plan-test -f permission=push
-# The author pushes the test branches, so it needs write here; GitHub sends
-# it an invitation to accept first.
+# The author pushes the test branches, so it needs write here. It is already
+# a member of the organization, so there is no invitation to accept.
 gh api -X PUT repos/$ORG/plan-test/collaborators/<author-login> -f permission=push
 TEAM_ID=$(gh api orgs/$ORG/teams/plan-test-reviewers --jq .id)
 cat > /tmp/plan-test.json <<EOF

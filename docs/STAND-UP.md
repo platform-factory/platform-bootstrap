@@ -172,7 +172,7 @@ in any repository; the repositories give no command for that step.
   person has deleted the last durable resource carrying it"
   ([systems `retired.yaml:13-14`](https://github.com/platform-factory/systems/blob/87e9d412ddf80393563e25c8717643c1401b6bfd/retired.yaml#L13-L14)); until then `charts/system` "refuses to render a System
   whose name is on it" ([systems `retired.yaml:16-17`](https://github.com/platform-factory/systems/blob/87e9d412ddf80393563e25c8717643c1401b6bfd/retired.yaml#L16-L17)).
-- **Creates:** the organization, two teams, six public repositories with
+- **Creates:** the organization, three teams, six public repositories with
   rulesets and CODEOWNERS that name your organization.
 - **Worked if:** the plan test passed, and `gh api repos/<org>/<repo>/rulesets`
   lists `main-protection` on each repository (this page's command [I]).
@@ -242,13 +242,19 @@ project.
 - **Lock files:** the first `terraform init` here, and every later one in
   this repository and in `platform-roles`, adds one `h1:` hash per provider to
   the committed `.terraform.lock.hcl` when your platform's hash is not in it
-  yet. Do not commit those lines; discard them when you want a clean tree
-  (this page's choice [I]):
+  yet. Do not commit those lines, and leave them in place while you work in
+  that directory. Discard them only when you need a clean tree, for example
+  before a commit (this page's choice [I]):
   ```
   git -C <your platform-bootstrap clone> checkout -- layers/0-foundation/.terraform.lock.hcl layers/1-network/.terraform.lock.hcl layers/2-cluster/.terraform.lock.hcl layers/3-argocd/.terraform.lock.hcl
   git -C <your platform-roles clone> checkout -- terraform/.terraform.lock.hcl
   ```
-  The next `init` adds them again, which is harmless.
+  After discarding them, the next `terraform plan` or `apply` in that
+  directory stops with "Required plugins are not installed" until you run
+  that directory's `terraform init` command again, as its step gives it,
+  which adds the lines back (seen on 2026-12-01 with Terraform 1.9.8 on
+  linux_arm64 and a one-provider stand-in configuration, not with these
+  layers [I]).
 
 
 - **Decide first:** `org_id` or `folder_id`, or neither. The variable says
