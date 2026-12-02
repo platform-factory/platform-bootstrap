@@ -16,6 +16,10 @@
 > so the step is no longer a command typed by hand. Nothing else on this page
 > changed, and nothing on it has been run.
 >
+> *2026-12-01, later still:* corrected after a second cold read: the author's
+> own clones (step 10b), the order of the plan test, sixteen APIs, and smaller
+> wording. Still nothing on this page has been run.
+>
 > *2026-12-01, later:* corrected after a cold read of the three pages on the
 > same day. Changed in substance: the commands of steps 2 (state migration),
 > 4a (`--display-name`) and 4b (the full delete command); who runs the GitHub
@@ -88,7 +92,8 @@ These are given, not argued here.
    the ruleset rule that requires a team's review by file path. The
    reference organization is on GitHub Enterprise. Run the five-minute test
    in [GITHUB-SETUP.md](GITHUB-SETUP.md#open-item-does-your-plan-allow-the-path-scoped-team-review)
-   before anything else.
+   as soon as the organization exists, before anything else is created in
+   it.
 
 ## The mental model
 
@@ -139,8 +144,8 @@ in any repository; the repositories give no command for that step.
 ### Step 0. GitHub, before anything on Google Cloud [I]
 
 - **Do:** everything in [GITHUB-SETUP.md](GITHUB-SETUP.md), in its order:
-  run the plan test, create the organization and the teams `platform` and
-  `security`, create the six repositories, edit every value in
+  create the organization, run the plan test, create the teams `platform`,
+  `security` and `authors`, create the six repositories, edit every value in
   [VALUES-TO-CHANGE.md](VALUES-TO-CHANGE.md) that does not depend on a
   Google Cloud output, push each repository's `main`, and only then apply
   the rulesets.
@@ -151,8 +156,10 @@ in any repository; the repositories give no command for that step.
   ran the setup would be an owner and in `security`
   ([GITHUB-SETUP.md](GITHUB-SETUP.md#1-the-organization-i)) [I].
 - **Which values wait on Google Cloud:** only `podSecurityVersion`, which is
-  read from the cluster in step 10b. Every other row of VALUES-TO-CHANGE is
-  written now from values you choose: the rows described as a Terraform
+  read from the cluster in step 10b. Every other row of kind Literal in
+  VALUES-TO-CHANGE is written now from values you choose (rows of kind TF var
+  go into a `terraform.tfvars` at the step that names them, and rows of kind
+  Override are environment variables, not edits): the rows described as a Terraform
   output (`googleServiceAccount`, `network`, `externalZone`, `internalZone`)
   are fixed strings built from your project id, the network name and the edge
   domain, and the page gives each one's form [I].
@@ -181,7 +188,10 @@ in any repository; the repositories give no command for that step.
   reports `tenants/ is missing` ([systems `scripts/check_tenants.py:86-89`](https://github.com/platform-factory/systems/blob/87e9d412ddf80393563e25c8717643c1401b6bfd/scripts/check_tenants.py#L86-L89)), and
   `platform-config`'s chart check reads `tenants/svc-hello.yaml` from your
   `systems` repo ([platform-config `scripts/check_charts.py:486`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/scripts/check_charts.py#L486)), so it fails until
-  step 11. `svc-hello`'s `claims` job is red too: it requires `claims.yaml`
+  step 11. It does not report that and carry on: the file is opened with no
+  guard, so the script stops there with a Python `FileNotFoundError`, and the
+  parts of the check that come after that line do not run on any push or
+  pull request before step 11 [I]. `svc-hello`'s `claims` job is red too: it requires `claims.yaml`
   at the repository root, which you left out, and reads
   `tenants/svc-hello.yaml` from your `systems`
   ([svc-hello `.github/scripts/check_claims.py:71`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/.github/scripts/check_claims.py#L71), [svc-hello `.github/scripts/check_claims.py:77`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/.github/scripts/check_claims.py#L77)), so it fails
@@ -201,7 +211,10 @@ in any repository; the repositories give no command for that step.
   `cycle.sh` asks for when credentials have expired, [`scripts/cycle.sh:215-221`](../scripts/cycle.sh#L215-L221)).
 - **Where:** your laptop, in your clone of `platform-bootstrap`.
 - **Worked if:** `gcloud auth list` shows the identity that holds the billing
-  and project-creation rights (this page's command [I]).
+  and project-creation rights, and
+  `gcloud auth application-default print-access-token` prints a token and no
+  error. The second is the login Terraform uses, and `gcloud auth list` does
+  not show it (this page's commands [I]).
 - **Note:** the reference build's Workspace organization expires both
   credentials overnight ([`scripts/cycle.sh:213-215`](../scripts/cycle.sh#L213-L215)); expect to repeat
   this at the start of each session.
@@ -210,7 +223,7 @@ in any repository; the repositories give no command for that step.
 
 The recorded runbook for this is [`README.md:209-245`](../README.md#L209-L245); layer 0 and layer 1
 have been live in the reference project since 2026-08-06
-([`README.md:1123-1127`](../README.md#L1123-L1127)), but the current layer 0 (fifteen APIs, the
+([`README.md:1123-1127`](../README.md#L1123-L1127)), but the current layer 0 (sixteen APIs, the
 `config-connector` service account) has never been applied to an empty
 project.
 
@@ -263,8 +276,10 @@ project.
   reference project "sits under a Google Workspace org" ([`README.md:899-905`](../README.md#L899-L905)).
   Groups for GKE RBAC need a Workspace or Cloud Identity domain either way.
   Whether the project must sit under that domain's organization for group
-  RBAC to resolve is not stated anywhere in the repositories [I].
-- **Creates:** the project linked to billing; fifteen APIs
+  RBAC to resolve is not stated anywhere in the repositories [I]. If you
+  choose an organization, `gcloud organizations list` prints its numeric id
+  (this page's command [I]).
+- **Creates:** the project linked to billing; sixteen APIs
   ([`layers/0-foundation/main.tf:27-127`](../layers/0-foundation/main.tf#L27-L127)); the state bucket
   `<project_id>-tfstate`; five Artifact Registry remote repositories
   ([`layers/0-foundation/registry.tf`](../layers/0-foundation/registry.tf)); the node service account `gke-nodes`
@@ -387,6 +402,11 @@ page (read 2026-12-01); `--billing-project` is needed as for every
 group [C].** In the Admin console. Without it GKE cannot read membership,
 and the failure looks exactly like group RBAC being switched off
 ([`README.md:398-404`](../README.md#L398-L404), [`layers/2-cluster/gke.tf:118-126`](../layers/2-cluster/gke.tf#L118-L126)).
+Nothing in this step confirms 4c. The check below reads membership only, and
+the README records the setting without a console path or a command. A missed
+4c shows only when a person whose access comes through a group first uses
+`kubectl` (step 4d's person, if you added one), and it looks like the other
+fault [I].
 
 **4d. Put a person in `payments@` if you will test team access [I].** Not a
 project owner ([`README.md:393-396`](../README.md#L393-L396)). Not needed for the target state.
@@ -432,7 +452,9 @@ service account and database would not be created [I].
 
 - **Where:** from the root of your `platform-roles` clone.
 - **Do:** set `project_id` (a variable with the reference default,
-  [platform-roles `terraform/providers.tf:17-21`](https://github.com/platform-factory/platform-roles/blob/eb42cc19fe9c563a32762bb9e52fdcf3d89a132d/terraform/providers.tf#L17-L21)) in `terraform/terraform.tfvars`, then
+  [platform-roles `terraform/providers.tf:17-21`](https://github.com/platform-factory/platform-roles/blob/eb42cc19fe9c563a32762bb9e52fdcf3d89a132d/terraform/providers.tf#L17-L21)) in `terraform/terraform.tfvars`, a
+  file you create (this repository has no example file, and its `.gitignore`
+  ignores `terraform.tfvars`), then
   ```
   cd terraform
   terraform init -backend-config="bucket=<project_id>-tfstate"
@@ -587,7 +609,10 @@ service account and database would not be created [I].
   in your copy still holds the reference build's 91 rows, so your first
   cycle number continues from theirs ([`scripts/cycle.sh:235-269`](../scripts/cycle.sh#L235-L269)). That
   file is also the adoption check's memory of names it has seen
-  ([`scripts/cycle.sh:376-394`](../scripts/cycle.sh#L376-L394)); see step 15.
+  ([`scripts/cycle.sh:376-394`](../scripts/cycle.sh#L376-L394)); see step 15. After `up` the file has
+  new rows and the working tree is dirty. Leave the rows uncommitted: `down`
+  and `park` append more, and no step needs them pushed (this page's choice
+  [I]).
 - **`kubectl` credentials for steps 10 to 14:** `up` fetches them itself:
   its verify runs `gcloud container clusters get-credentials` for the
   cluster with `--dns-endpoint` and writes your kubeconfig
@@ -643,10 +668,23 @@ one Kubernetes minor version, read from the reference cluster
 ([platform-config `environments/reference.yaml:99-104`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/environments/reference.yaml#L99-L104)). It is the one value that waits for
 your cluster ([VALUES-TO-CHANGE.md](VALUES-TO-CHANGE.md#6-anything-else)).
 
-- **Where:** a clone of `<org>/platform-config` whose remote `origin` is
-  your repository (in the clone of GITHUB-SETUP section 3 that remote is
-  `mine`), as the author identity: a branch, then a pull request into
-  `main`. The ruleset exists by now, so a direct push is refused.
+- **Where:** the author's own clone of `<org>/platform-config`, as the
+  author identity: a branch, then a pull request into `main`. The ruleset
+  exists by now, so a direct push is refused.
+- **First, the author's working copies** (this page's commands [I]). This is
+  the author's first change, and no earlier step gave the author a clone:
+  the clones of GITHUB-SETUP section 3 belong to the setup identity, and in
+  them `origin` is the reference organization. As the author (`gh auth
+  login`, or `gh auth switch` when both identities share one machine), clone
+  the four repositories the author changes; in these, `origin` is your
+  organization:
+  ```
+  for r in platform-config systems svc-hello edge-config; do gh repo clone <org>/$r; done
+  cd platform-config
+  ```
+  Steps 11, 12 and 14 add back the three files the setup identity kept in
+  `~/aside`. If the author works on another machine or account, copy those
+  three files to it first; they hold no secret.
 - **Do:** read the version, then change line 104 of
   `environments/reference.yaml` to it (this page's commands [I]):
   ```
@@ -661,7 +699,8 @@ your cluster ([VALUES-TO-CHANGE.md](VALUES-TO-CHANGE.md#6-anything-else)).
   The value must match `^v1\.[0-9]{1,2}$`
   ([platform-config `charts/system/values.schema.json:232-235`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/charts/system/values.schema.json#L232-L235)). No approval is
   required; `platform-config`'s chart check is red on this pull request for
-  the reason step 0 gives, and is advisory.
+  the reason step 0 gives, and is advisory. Because that check stops early,
+  nothing checks this change before step 11.
 - **Worked if:** the pull request is merged and `main` holds your version.
   The labels show it once a tenant namespace exists: after step 11,
   `kubectl get namespace svc-hello -o jsonpath='{.metadata.labels.pod-security\.kubernetes\.io/enforce-version}'`
@@ -671,7 +710,7 @@ your cluster ([VALUES-TO-CHANGE.md](VALUES-TO-CHANGE.md#6-anything-else)).
 
 ### Step 11. The tenant: one file in `systems` [I]
 
-- **Where:** your `systems` repo, a branch, then a pull request into `main`.
+- **Where:** the author's clone of `<org>/systems` (step 10b), a branch, then a pull request into `main`.
 - **Do:** add `tenants/svc-hello.yaml` (the file you kept aside in step 0)
   with `spec.owner.repo: <org>/svc-hello` ([systems `tenants/svc-hello.yaml:55`](https://github.com/platform-factory/systems/blob/87e9d412ddf80393563e25c8717643c1401b6bfd/tenants/svc-hello.yaml#L55))
   and `team: payments` ([systems `tenants/svc-hello.yaml:50`](https://github.com/platform-factory/systems/blob/87e9d412ddf80393563e25c8717643c1401b6bfd/tenants/svc-hello.yaml#L50)). Open the pull
@@ -714,7 +753,7 @@ your cluster ([VALUES-TO-CHANGE.md](VALUES-TO-CHANGE.md#6-anything-else)).
 
 ### Step 12. The claims file: one file in `svc-hello` [I]
 
-- **Where:** your `svc-hello` repo, a branch, then a pull request into `main`.
+- **Where:** the author's clone of `<org>/svc-hello` (step 10b), a branch, then a pull request into `main`.
 - **Do:** add `claims.yaml` (kept aside in step 0) unchanged; it asks for one
   database, `main`, Postgres 16, size S ([svc-hello `claims.yaml:29-39`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/claims.yaml#L29-L39)). Open the
   pull request; the required check is `go-test` (live read, 2026-11-30). The
@@ -769,7 +808,7 @@ No workflow builds or pushes images ([svc-hello `Makefile:1-9`](https://github.c
 
 ### Step 14. The route: one file in `edge-config`, approved by `security` [I]
 
-- **Where:** your `edge-config` repo, a branch, then a pull request into
+- **Where:** the author's clone of `<org>/edge-config` (step 10b), a branch, then a pull request into
   `main`, opened by the author identity.
 - **Do:** add `external/svc-hello/hello-internal.yaml` (kept aside in step 0;
   `host: hello-internal`, `service: svc-hello`, `port: 80`,
@@ -859,6 +898,16 @@ This is the target state.
 
 ## Not known until someone runs it
 
+- **Whether layer 0's first apply runs on application-default credentials
+  that have no quota project.** Step 1 logs in on a machine that has no
+  project of yours yet, and layer 0's provider block sets only the project
+  and the region ([`layers/0-foundation/providers.tf:1-4`](../layers/0-foundation/providers.tf#L1-L4)). Google's
+  "Troubleshoot your ADC setup" page (read 2026-12-01) says that with user
+  credentials "you must specify the project to use for billing and quota"
+  and gives `gcloud auth application-default set-quota-project YOUR_PROJECT`
+  ([docs.cloud.google.com, troubleshoot ADC](https://docs.cloud.google.com/docs/authentication/troubleshoot-adc)). Before step 2 there is no project
+  of yours to name. Whether step 2 fails for that reason has not been
+  observed either way.
 - **Whether the Workspace groups must exist before the first tenant.**
   Layer 0's grant to the umbrella group carries the comment "UNVERIFIED, and
   load-bearing": it rests on an IAM binding on a group resolving members of

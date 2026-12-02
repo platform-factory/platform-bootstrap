@@ -9,6 +9,11 @@
 > be read, argued with and copied in part, not installed"
 > ([platform-factory-concept `README.md:15-16`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/README.md#L15-L16)).
 >
+> *2026-12-01, later:* corrected after a second cold read: which plan to
+> start on, `git rm -f` in section 3, the `platform` access loop, and the
+> whole `svc-hello` ruleset file by one command. Still nothing on this page
+> has been run.
+>
 > *2026-12-01:* corrected after a cold read of the three pages on that date.
 > Changed in substance: which identity runs which command (sections 1 to 5
 > and the plan test), a team `authors` that gives the author write access
@@ -65,7 +70,10 @@ The design repo records the rule as "generally available 2026-02-17 [I;
 re-read before the change]"
 ([platform-factory-concept `docs/adr/0021-the-approval-boundary-on-the-config-connector-engine.md:245-247`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/adr/0021-the-approval-boundary-on-the-config-connector-engine.md#L245-L247)).
 Neither page says the rule needs a paid plan, and neither says it does not.
-This page states no plan requirement.
+This page states no plan requirement. Create the organization on the Free
+plan (section 1) and run the test below. If it fails, upgrade the
+organization to Team and run the test again before going on; whether Team
+carries the rule is not confirmed either. Record which plan passed [I].
 
 **The five-minute test** (this page's commands [I]). One throwaway public
 repository, one team, one ruleset. It needs the organization of section 1,
@@ -108,7 +116,8 @@ Then, as the author identity (not in the team), open a pull request that adds
 - **Fail:** the `POST` is refused with an error naming the plan or the
   parameter, or the first pull request is not blocked. Then the target
   state's approval cannot be enforced on your plan, and the stand-up cannot
-  reach it as defined. Record the error text.
+  reach it as defined. Record the error text. On Free, upgrade to Team and
+  run the test again; if it fails there too, stop.
 
 Delete the test repository afterwards. Deleting needs the `delete_repo`
 scope, which is not among the minimum scopes of `gh auth login` (`repo`,
@@ -281,9 +290,16 @@ cd ..
 | Repository | Step 2 of the snippet |
 |---|---|
 | `platform-bootstrap`, `platform-roles`, `platform-config` | nothing to leave out |
-| `systems` | `cp tenants/svc-hello.yaml ~/aside/ && git rm tenants/svc-hello.yaml tenants/svc-ledger.yaml` |
+| `systems` | `cp tenants/svc-hello.yaml ~/aside/ && git rm -f tenants/svc-hello.yaml tenants/svc-ledger.yaml` |
 | `svc-hello` | `cp claims.yaml ~/aside/ && git rm claims.yaml` |
 | `edge-config` | `cp external/svc-hello/hello-internal.yaml ~/aside/ && git rm external/svc-hello/hello-internal.yaml` |
+
+`-f` in the `systems` line because step 1 of the snippet edited
+`tenants/svc-hello.yaml` (its `repo:` line), and `git rm` refuses a file with
+local modifications; the copy in `~/aside` carries your edit. The comments
+in the three files kept aside still name the reference organization, project
+and domain. Leave them as they are: they render nothing, and no row of
+VALUES-TO-CHANGE lists them.
 
 These are the four files of STAND-UP step 0 and of
 [VALUES-TO-CHANGE.md](VALUES-TO-CHANGE.md#6-anything-else): `svc-ledger.yaml` is deleted for good, the
@@ -332,7 +348,9 @@ The reference access levels could not be read (above). What the path needs:
 As the setup identity:
 
 ```
-gh api -X PUT orgs/<org>/teams/platform/repos/<org>/<repo> -f permission=push
+for r in platform-bootstrap platform-config systems edge-config svc-hello; do
+  gh api -X PUT orgs/<org>/teams/platform/repos/<org>/$r -f permission=push
+done
 gh api -X PUT orgs/<org>/teams/security/repos/<org>/edge-config -f permission=push
 gh api -X PUT orgs/<org>/teams/security/repos/<org>/platform-roles -f permission=push
 for r in platform-bootstrap platform-roles platform-config systems edge-config svc-hello; do
@@ -450,6 +468,13 @@ with one more rule after `deletion`:
       "strict_required_status_checks_policy": false,
       "do_not_enforce_on_create": false,
       "required_status_checks": [{"context": "go-test", "integration_id": 15368}]}}
+```
+
+Or build the whole file from the plain one (needs `jq`; this page's command
+[I]):
+
+```
+jq '.rules += [{"type":"required_status_checks","parameters":{"strict_required_status_checks_policy":false,"do_not_enforce_on_create":false,"required_status_checks":[{"context":"go-test","integration_id":15368}]}}]' main-protection-plain.json > main-protection-svc-hello.json
 ```
 
 **Apply** (this page's commands [I]), as the setup identity, which owns the

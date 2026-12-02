@@ -7,6 +7,10 @@
 > The build remains "meant to be read, argued with and copied in part, not
 > installed" ([platform-factory-concept `README.md:15-16`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/README.md#L15-L16)).
 >
+> *2026-12-01, later:* corrected after a second cold read: when each kind of
+> row is written, what the search can and cannot confirm, and the pinned
+> commit of this repository. Still nothing on this page has been run.
+>
 > *2026-12-01:* corrected after a cold read of the three pages on that date.
 > Changed in substance: which rows wait on Google Cloud (only
 > `podSecurityVersion`, now set in STAND-UP step 10b), the `region` row's
@@ -18,12 +22,15 @@
 Line numbers drift, so every link to another repository below is a permalink
 at one of these commits. Links into `platform-bootstrap` are relative: they
 resolve against whatever commit of `platform-bootstrap` you have checked out.
-The three pages were last checked against `main` at
-`9fd602470f79f3b600679898f79e89906c024dc0`.
+The `platform-bootstrap` row below is the commit the three pages were last
+checked against. It is always older than the commit that holds the pages you
+are reading, because a page cannot name its own commit. When this was written, the
+commits after it had changed these three pages and nothing else;
+`git diff --stat f663c7d HEAD` shows whether that still holds.
 
 | Repository | Commit read |
 |---|---|
-| `platform-bootstrap` | `9fd602470f79f3b600679898f79e89906c024dc0` |
+| `platform-bootstrap` | `f663c7d7002256fbfa08b59701b0e3e0b772be71` |
 | `platform-roles` | `eb42cc19fe9c563a32762bb9e52fdcf3d89a132d` |
 | `platform-config` | `0124fd28cd83148c30f1f127ae89a297dcee6220` |
 | `systems` | `87e9d412ddf80393563e25c8717643c1401b6bfd` |
@@ -50,9 +57,13 @@ project id, `<domain>` your Workspace or Cloud Identity domain,
 `ref.thecloudgeek.io`, a subdomain of its Workspace domain; yours need not
 be), `<region>` (`us-central1` unless you change it, below).
 
-**When to edit.** Every row is written before the first push (STAND-UP step
-0), from values you choose, except `podSecurityVersion`, which is read from
-your cluster in STAND-UP step 10b. Four rows describe their value as a
+**When to edit.** Every row of kind Literal is written before the first push
+(STAND-UP step 0), from values you choose, except `podSecurityVersion`, which
+is read from your cluster in STAND-UP step 10b. Rows of kind TF var go into a
+gitignored `terraform.tfvars` at the STAND-UP step that names them (steps 2,
+5, 6, 7 and 9) and are never pushed: `gke_security_group` waits for step 5,
+and `node_locations` is set only after a stock-out. Rows of kind Override are
+environment variables given on the command line, not edits. Four rows describe their value as a
 Terraform output (`network`, `googleServiceAccount`, `externalZone`,
 `internalZone`); each output is a fixed string built from your project id,
 the network name or the edge domain, so you can write it before the output
@@ -168,7 +179,7 @@ Layer 3 builds Argo CD's image paths from that output, so it holds no literal
 | [platform-config `environments/reference.yaml:52`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/environments/reference.yaml#L52) | Literal (`registryBase`, where each System's repository lives) | `us-central1-docker.pkg.dev/platform-factory-ref` | `<region>-docker.pkg.dev/<project_id>` |
 | [platform-config `environments/reference.yaml:53`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/environments/reference.yaml#L53) | Literal (`dockerHubRemote`, the Jobs' pull-through cache) | `us-central1-docker.pkg.dev/platform-factory-ref/docker-hub` | `<region>-docker.pkg.dev/<project_id>/docker-hub` |
 | [platform-config `apps/kyverno.yaml:65`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/apps/kyverno.yaml#L65) | Literal (Kyverno's image registry, the ghcr.io remote) | `us-central1-docker.pkg.dev/platform-factory-ref/ghcr-io` | `<region>-docker.pkg.dev/<project_id>/ghcr-io` |
-| [svc-hello `k8s/deployment.yaml:204`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/k8s/deployment.yaml#L204) | Literal (`svc-hello`'s image) | `us-central1-docker.pkg.dev/platform-factory-ref/svc-hello/svc-hello:3870e4c` | `<region>-docker.pkg.dev/<project_id>/svc-hello/svc-hello:<tag>`. Edit the path before the first push; the tag is set in step 13 by `make set-image`, which matches only a line that already names your path ([svc-hello `Makefile:74`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/Makefile#L74)) |
+| [svc-hello `k8s/deployment.yaml:204`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/k8s/deployment.yaml#L204) | Literal (`svc-hello`'s image) | `us-central1-docker.pkg.dev/platform-factory-ref/svc-hello/svc-hello:3870e4c` | `<region>-docker.pkg.dev/<project_id>/svc-hello/svc-hello:<tag>`. Edit the path before the first push and keep the reference tag `3870e4c` for now: the Makefile's placeholder `REPLACE_ME` turns `svc-hello`'s check red on `main` ([svc-hello `.github/workflows/validate.yml:96-101`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/.github/workflows/validate.yml#L96-L101)). The tag is set in step 13 by `make set-image`, which matches only a line that already names your path ([svc-hello `Makefile:74`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/Makefile#L74)) |
 | [svc-hello `Makefile:23-27`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/Makefile#L23-L27) | Override (`REGION`, `PROJECT`, `REGISTRY`, `REPO`, `IMAGE`) | derived from `PROJECT` | pass `PROJECT=<project_id>` |
 
 Not adopter values: `gcr.io/cloud-sql-connectors/cloud-sql-proxy`
@@ -186,7 +197,7 @@ are public upstream images pulled directly.
 | [`layers/2-cluster/terraform.tfvars.example:13-18`](../layers/2-cluster/terraform.tfvars.example#L13-L18) | TF var (`node_locations`), default null | unset | set only after a stock-out |
 | [platform-config `environments/reference.yaml:104`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/environments/reference.yaml#L104) | Literal (`podSecurityVersion`) | `v1.36` | your cluster's minor version, read with `kubectl version` and set by pull request in STAND-UP step 10b, the one row that waits for the cluster ([platform-config `environments/reference.yaml:99-103`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/environments/reference.yaml#L99-L103)) |
 | [platform-config `environments/reference.yaml:91`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/environments/reference.yaml#L91) and [platform-config `environments/reference.yaml:97`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/environments/reference.yaml#L97) | Literal (`privateServicesRange`, `proxyOnlyRange`) | `10.60.0.0/16`, `10.40.0.0/23` | unchanged unless you change layer 1's `psa_range_*` or `proxy_only_cidr` |
-| [`scripts/cycle-results.tsv`](../scripts/cycle-results.tsv) | Literal (data) | 91 rows of the reference build's cycles | optional: keep, or empty it to the header row in your copy so cycle numbers and the adoption check's memory are yours (STAND-UP step 15) |
+| [`scripts/cycle-results.tsv`](../scripts/cycle-results.tsv) | Literal (data) | 91 rows of the reference build's cycles | optional. For a first stand-up keep it as it is (this page's choice [I]; STAND-UP step 10 says what to do with the rows `up` adds); or empty it to the header row in your copy so cycle numbers and the adoption check's memory are yours (STAND-UP step 15) |
 
 **Files to keep out of your first push** (not values, but tied to the
 reference build's state): `systems/tenants/svc-hello.yaml`,
@@ -290,3 +301,10 @@ CODEOWNERS lines. `svc-hello`'s seven are three `deployment.yaml` lines, the
 Makefile default, two workflow lines and CODEOWNERS. Values that do not match
 the search (`billing_account`, `gke_security_group`, `podSecurityVersion`,
 `region`) are in section 6.
+
+The search cannot tell you that you are finished. After every edit on this
+page it still returns hits: the Terraform defaults you override in
+`terraform.tfvars` and do not edit, the Override defaults, test data and
+comments. A cold read on 2026-12-01 counted 149 hits left of the 201 (not
+counted again for this page). To check your copy, go down the tables row by
+row.
