@@ -16,6 +16,10 @@
 > so the step is no longer a command typed by hand. Nothing else on this page
 > changed, and nothing on it has been run.
 >
+> *2026-12-01, evening:* corrected after a third cold read: step 0's rule
+> for which values wait, what `up` prints with no tenant, the commit built in
+> step 13, and smaller wording. Still nothing on this page has been run.
+>
 > *2026-12-01, later still:* corrected after a second cold read: the author's
 > own clones (step 10b), the order of the plan test, sixteen APIs, and smaller
 > wording. Still nothing on this page has been run.
@@ -145,9 +149,9 @@ in any repository; the repositories give no command for that step.
 
 - **Do:** everything in [GITHUB-SETUP.md](GITHUB-SETUP.md), in its order:
   create the organization, run the plan test, create the teams `platform`,
-  `security` and `authors`, create the six repositories, edit every value in
-  [VALUES-TO-CHANGE.md](VALUES-TO-CHANGE.md) that does not depend on a
-  Google Cloud output, push each repository's `main`, and only then apply
+  `security` and `authors`, create the six repositories, edit every row of kind Literal in
+  [VALUES-TO-CHANGE.md](VALUES-TO-CHANGE.md) except `podSecurityVersion`
+  ("Which values wait on Google Cloud" below), push each repository's `main`, and only then apply
   the rulesets.
 - **Who:** a *setup identity*, the organization's owner, runs every command
   of GITHUB-SETUP sections 1 to 5. It may be the approver or a third
@@ -263,7 +267,9 @@ project.
   git -C <your platform-roles clone> checkout -- terraform/.terraform.lock.hcl
   ```
   After discarding them, the next `terraform plan` or `apply` in that
-  directory stops with "Required plugins are not installed" until you run
+  directory stops with an error saying the cached provider package "does not
+  match any of the checksums recorded in the dependency lock file" (`plan`
+  prints it under "Required plugins are not installed") until you run
   that directory's `terraform init` command again, as its step gives it,
   which adds the lines back (seen on 2026-12-01 with Terraform 1.9.8 on
   linux_arm64 and a one-provider stand-in configuration, not with these
@@ -590,6 +596,12 @@ service account and database would not be created [I].
 - **Worked if:** `up` ends with a `verify` row that reads `N/N Applications
   Synced/Healthy` and a `durable` row that reads "no durable resources carry
   a 'system' label yet" ([`scripts/cycle.sh:806-807`](../scripts/cycle.sh#L806-L807), [`scripts/cycle.sh:514-518`](../scripts/cycle.sh#L514-L518)).
+  With no tenant file yet, `up` first prints the warning "could not count
+  the tenant files in `<org>/systems`; waiting for Applications only", and
+  the `verify` row's note then reads "`N/N` Applications Synced/Healthy; 0
+  tenant(s) have Applications; tenant file count unknown; …". Both are
+  expected at this step and are not failures
+  ([`scripts/cycle.sh:776-779`](../scripts/cycle.sh#L776-L779), [`scripts/cycle.sh:799-800`](../scripts/cycle.sh#L799-L800)) [I].
   Then `kubectl get gateways -n edge` shows `external` and `internal` (this
   page's command [I]).
 - **Must be true:** steps 5, 6, 7 and 9.
@@ -733,7 +745,8 @@ your cluster ([VALUES-TO-CHANGE.md](VALUES-TO-CHANGE.md#6-anything-else)).
   10a and 10b are done.
 - **Creates:** the `svc-hello-system` Application, which renders
   `charts/system` into 17 objects: the namespace, NetworkPolicies, quota, the
-  team's RoleBinding, service accounts, a ConfigMap, the tenant's AppProject
+  team's RoleBinding, service accounts, the seed Job's Role and RoleBinding, a
+  ConfigMap, the tenant's AppProject
   and its two Applications `svc-hello` and `svc-hello-claims`, and four
   Config Connector objects, among them the Google service account and the
   Artifact Registry repository `svc-hello` ([platform-config `README.md:110-149`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/README.md#L110-L149)).
@@ -779,9 +792,13 @@ your cluster ([VALUES-TO-CHANGE.md](VALUES-TO-CHANGE.md#6-anything-else)).
 No workflow builds or pushes images ([svc-hello `Makefile:1-9`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/Makefile#L1-L9),
 [svc-hello `README.md:206-227`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/README.md#L206-L227)).
 
-- **Where:** your `svc-hello` clone, on a laptop with Docker `buildx`.
+- **Where:** your `svc-hello` clone, on a laptop with Docker `buildx`, on
+  `main` with step 12's merge pulled, so that the tag names a commit on
+  `main` (this page's choice [I]; the build tag and `make set-image` agree on
+  whichever commit is checked out).
 - **Do:** once the registry from step 11 is Ready:
   ```
+  git switch main && git pull
   make login PROJECT=<project_id>
   docker buildx build --platform linux/amd64 \
     -t us-central1-docker.pkg.dev/<project_id>/svc-hello/svc-hello:$(git rev-parse --short HEAD) \
