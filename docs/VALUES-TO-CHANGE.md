@@ -7,6 +7,10 @@
 > The build remains "meant to be read, argued with and copied in part, not
 > installed" ([platform-factory-concept `README.md:15-16`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/README.md#L15-L16)).
 >
+> *2026-12-01, evening:* corrected after a third cold read: the Makefile
+> row is an Override, and the repositories' own offline checks are listed.
+> Still nothing on this page has been run.
+>
 > *2026-12-01, later:* corrected after a second cold read: when each kind of
 > row is written, what the search can and cannot confirm, and the pinned
 > commit of this repository. Still nothing on this page has been run.
@@ -26,11 +30,11 @@ The `platform-bootstrap` row below is the commit the three pages were last
 checked against. It is always older than the commit that holds the pages you
 are reading, because a page cannot name its own commit. When this was written, the
 commits after it had changed these three pages and nothing else;
-`git diff --stat f663c7d HEAD` shows whether that still holds.
+`git diff --stat a8284b9 HEAD` shows whether that still holds.
 
 | Repository | Commit read |
 |---|---|
-| `platform-bootstrap` | `f663c7d7002256fbfa08b59701b0e3e0b772be71` |
+| `platform-bootstrap` | `a8284b9bfca7aa7d1728ab45b6d1de277e1c8fba` |
 | `platform-roles` | `eb42cc19fe9c563a32762bb9e52fdcf3d89a132d` |
 | `platform-config` | `0124fd28cd83148c30f1f127ae89a297dcee6220` |
 | `systems` | `87e9d412ddf80393563e25c8717643c1401b6bfd` |
@@ -131,7 +135,7 @@ it as `<project_id>-tfstate` in every layer ([`layers/0-foundation/main.tf:7-9`]
 | [platform-config `config-connector/configconnector.yaml:32`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/config-connector/configconnector.yaml#L32) | Literal (`googleServiceAccount`) | `config-connector@platform-factory-ref.iam.gserviceaccount.com` | `config-connector@<project_id>.iam.gserviceaccount.com`; layer 0's `config_connector_service_account_email` output, which is this address (account id `config-connector`, [`layers/0-foundation/iam.tf:109`](../layers/0-foundation/iam.tf#L109)), so write it at step 0 |
 | [svc-hello `k8s/deployment.yaml:132`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/k8s/deployment.yaml#L132) | Literal (Cloud SQL Auth Proxy instance) | `platform-factory-ref:us-central1:svc-hello-main` | `<project_id>:<region>:svc-hello-main` |
 | [svc-hello `k8s/deployment.yaml:225`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/k8s/deployment.yaml#L225) | Literal (`DB_USER`) | `svc-hello@platform-factory-ref.iam` | `svc-hello@<project_id>.iam` |
-| [svc-hello `Makefile:24`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/Makefile#L24) | Override (`PROJECT`) | `platform-factory-ref` | `make … PROJECT=<project_id>`, or edit the default |
+| [svc-hello `Makefile:24`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/Makefile#L24) | Override (`PROJECT`) | `platform-factory-ref` | `make … PROJECT=<project_id>` on every `make` call, as STAND-UP step 13 does. Not an edit for step 0: the default may stay |
 
 The registry paths that carry the project id are in section 5.
 
@@ -298,13 +302,40 @@ eleven are the six `project_id`/name defaults, `edge_domain`,
 the workflow and CODEOWNERS. `systems`' three are the two tenant files' `repo`
 lines and CODEOWNERS. `edge-config`'s three are the workflow and the two
 CODEOWNERS lines. `svc-hello`'s seven are three `deployment.yaml` lines, the
-Makefile default, two workflow lines and CODEOWNERS. Values that do not match
+Makefile default (an Override: counted because the search matches it, not a
+line you must edit), two workflow lines and CODEOWNERS. Values that do not match
 the search (`billing_account`, `gke_security_group`, `podSecurityVersion`,
 `region`) are in section 6.
 
 The search cannot tell you that you are finished. After every edit on this
 page it still returns hits: the Terraform defaults you override in
 `terraform.tfvars` and do not edit, the Override defaults, test data and
-comments. A cold read on 2026-12-01 counted 149 hits left of the 201 (not
-counted again for this page). To check your copy, go down the tables row by
-row.
+comments. A cold read on 2026-12-01 counted 149 hits left of the 201, and a
+second count with the same edits, made for this page, gave the same 149
+(46 / 6 / 44 / 28 / 8 / 17). To check your copy, go down the tables row by
+row, then run the repositories' own checks.
+
+**Checks you can run on your edited copies before the first push.** They
+are the commands the repositories' workflows run. None needs a cloud account
+or a cluster. All need `python3` with PyYAML except the last; the two marked
+also need Helm 3.19.x. Keep the six copies side by side in one folder [I].
+
+- `platform-roles`: `python3 scripts/check_roles.py`
+  ([platform-roles `.github/workflows/check.yml:34`](https://github.com/platform-factory/platform-roles/blob/eb42cc19fe9c563a32762bb9e52fdcf3d89a132d/.github/workflows/check.yml#L34)).
+- `systems`: `python3 scripts/check_tenants.py`
+  ([systems `.github/workflows/check.yml:65`](https://github.com/platform-factory/systems/blob/87e9d412ddf80393563e25c8717643c1401b6bfd/.github/workflows/check.yml#L65)). It reports `tenants/ is missing` until
+  STAND-UP step 11.
+- `edge-config`: `python3 scripts/check_routes.py --systems ../systems`
+  ([edge-config `.github/workflows/check.yml:56`](https://github.com/platform-factory/edge-config/blob/dcc272a8ea37111515a57424eb70b3c0ddac6744/.github/workflows/check.yml#L56)).
+- `platform-config` (Helm): `HELM=/path/to/helm-3.19.x python3 scripts/check_charts.py --systems ../systems`
+  ([platform-config `README.md:380-381`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/README.md#L380-L381)). It stops early until step 11
+  (STAND-UP step 0, "Expected red checks").
+- `svc-hello` (Helm), from the folder that holds the copies:
+  `python3 svc-hello/.github/scripts/check_claims.py --platform-config platform-config --systems systems`
+  ([svc-hello `.github/workflows/validate.yml:333-334`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/.github/workflows/validate.yml#L333-L334)). It fails until steps 11 and 12.
+- `platform-bootstrap`: `bash scripts/test-cycle.sh`
+  ([`scripts/test-cycle.sh:22`](../scripts/test-cycle.sh#L22)).
+
+The cold reads of 2026-12-01 ran these on edited copies: the failures named
+above appeared while the three files were left out, and every check passed
+once they were back. Only the last one was run again for this page.

@@ -9,6 +9,11 @@
 > be read, argued with and copied in part, not installed"
 > ([platform-factory-concept `README.md:15-16`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/README.md#L15-L16)).
 >
+> *2026-12-01, evening:* corrected after a third cold read: the git
+> credential and token scope for the first push, how to read the Actions
+> settings, and deleting the plan test's team. Still nothing on this page has
+> been run.
+>
 > *2026-12-01, later:* corrected after a second cold read: which plan to
 > start on, `git rm -f` in section 3, the `platform` access loop, and the
 > whole `svc-hello` ruleset file by one command. Still nothing on this page
@@ -119,7 +124,8 @@ Then, as the author identity (not in the team), open a pull request that adds
   reach it as defined. Record the error text. On Free, upgrade to Team and
   run the test again; if it fails there too, stop.
 
-Delete the test repository afterwards. Deleting needs the `delete_repo`
+Delete the test repository and the test team afterwards. Deleting the
+repository needs the `delete_repo`
 scope, which is not among the minimum scopes of `gh auth login` (`repo`,
 `read:org`, `gist`), and `--yes` deletes without a prompt (`gh repo delete
 --help` and `gh auth login --help`, gh 2.103.3):
@@ -127,6 +133,7 @@ scope, which is not among the minimum scopes of `gh auth login` (`repo`,
 ```
 gh auth refresh -s delete_repo
 gh repo delete $ORG/plan-test --yes
+gh api -X DELETE orgs/$ORG/teams/plan-test-reviewers
 ```
 
 ## Which repositories, and why the others are not needed
@@ -265,6 +272,25 @@ break with forks, none of it tested:
   but not yours.
 - Nothing on the path depends on the fork relation, so nothing is lost by
   not forking.
+
+Before the first push, once, as the setup identity (this page's commands
+[I]):
+
+```
+gh auth setup-git
+gh auth refresh -s workflow
+```
+
+The first makes `git push` over HTTPS use the `gh` login. The second adds
+the `workflow` scope to it: five of the six first pushes carry files under
+`.github/workflows/` (all but `platform-bootstrap`), and GitHub's scope table
+says `workflow` "Grants the ability to add and update GitHub Actions workflow
+files. Workflow files can be committed without this scope if the same file
+(with both the same path and contents) exists on another branch in the same
+repository."
+([docs.github.com, scopes for OAuth apps](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps), read 2026-12-01). Your new
+repositories have no other branch. Whether a push without the scope is
+refused there has not been observed.
 
 For each of the six, as the setup identity (the author has no write access
 until section 4), from one working directory:
@@ -546,7 +572,13 @@ Five workflows run on pull requests and on pushes to `main`, all with
 
 What they need from the organization:
 
-- **Actions enabled** for all six repositories.
+- **Actions enabled** for the five repositories that have workflows
+  (`platform-bootstrap` has none). To read the setting: the organization's
+  Settings, then Actions, then General; or
+  `gh api orgs/<org>/actions/permissions`, whose answer names
+  `enabled_repositories` and `allowed_actions`
+  ([docs.github.com, REST Actions permissions](https://docs.github.com/en/rest/actions/permissions), read 2026-12-01; this page's
+  command [I]). `all` for both is enough.
 - **Allowed actions:** at least GitHub's own actions and
   `hashicorp/setup-terraform`. If you restrict to "actions created by
   GitHub", `platform-roles`' check fails at that step.
