@@ -32,6 +32,10 @@
 > the new sub-steps 10a (apply layer 0 again) and 10b (`podSecurityVersion`);
 > the red checks in steps 0 and 11; directories, credentials and citations
 > elsewhere. Still nothing on this page has been run.
+>
+> *2026-12-03:* step 2 now advises where the project sits: under the
+> domain's organization, as the reference project is. Before this date it
+> left the choice open.
 
 Companion pages: [GITHUB-SETUP.md](GITHUB-SETUP.md) (everything on GitHub
 before step 1) and [VALUES-TO-CHANGE.md](VALUES-TO-CHANGE.md) (every value
@@ -276,15 +280,27 @@ project.
   layers [I]).
 
 
-- **Decide first:** `org_id` or `folder_id`, or neither. The variable says
-  null "is the expected setup for this reference build"
-  ([`layers/0-foundation/variables.tf:19-23`](../layers/0-foundation/variables.tf#L19-L23)); the README says the
-  reference project "sits under a Google Workspace org" ([`README.md:899-905`](../README.md#L899-L905)).
+- **Decide first:** where the project sits. **If your domain has an
+  organization, put the project under it:** set `org_id` in
+  `terraform.tfvars` to the numeric id that `gcloud organizations list`
+  prints (this page's command and advice [I]). A Google Workspace or Cloud
+  Identity domain has one: "Once you have created your Google Workspace or
+  Cloud Identity account and associated it with a domain, your organization
+  resource will be automatically created for you"
+  ([Google Cloud, Creating and managing organization resources](https://cloud.google.com/resource-manager/docs/creating-managing-organization),
+  read 2026-12-03). The same page says constraints are "automatically created
+  and enforced on your organization when it is created"; whether any of them
+  stops a step here on a new organization has not been tried [I]. The
+  organization parent is the arrangement the reference project runs in, so it is the
+  only one with a record: the README says the reference project "sits under
+  a Google Workspace org" ([`README.md:899-905`](../README.md#L899-L905)). The variable's own
+  description says null "is the expected setup for this reference build"
+  ([`layers/0-foundation/variables.tf:19-23`](../layers/0-foundation/variables.tf#L19-L23)); the two disagree, and the README
+  describes what was built. Use `folder_id` in place of `org_id` only if
+  your organization keeps projects in folders; they are mutually exclusive.
   Groups for GKE RBAC need a Workspace or Cloud Identity domain either way.
-  Whether the project must sit under that domain's organization for group
-  RBAC to resolve is not stated anywhere in the repositories [I]. If you
-  choose an organization, `gcloud organizations list` prints its numeric id
-  (this page's command [I]).
+  Whether a project with no organization parent resolves group RBAC is not
+  stated anywhere in the repositories and has not been tried [I].
 - **Creates:** the project linked to billing; sixteen APIs
   ([`layers/0-foundation/main.tf:27-127`](../layers/0-foundation/main.tf#L27-L127)); the state bucket
   `<project_id>-tfstate`; five Artifact Registry remote repositories
@@ -989,8 +1005,9 @@ This is the target state.
   Gateway fails naming it ([`layers/0-foundation/main.tf:103-112`](../layers/0-foundation/main.tf#L103-L112)). The M3
   Gateways came up without it on the reference project, which may have had
   other APIs on; on a new project it is [I].
-- **Whether a project with no organization parent is enough for group RBAC**
-  (step 2's decision).
+- **Whether a project with no organization parent is enough for group RBAC.**
+  Step 2 advises the organization parent, which is what the reference project
+  has, so following this page does not answer it.
 - **Whether `podSecurityVersion: v1.36` matches your cluster.** It was read
   from the reference cluster on 2026-10-31 and is to be set to the cluster's
   minor version after a rebuild ([platform-config `environments/reference.yaml:99-104`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/environments/reference.yaml#L99-L104)).
