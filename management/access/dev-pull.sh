@@ -26,7 +26,10 @@ printf 'Authorization: Bearer %s\n' "${ACCESS_TOKEN:?}" |
     and .metadata.annotations["cnrm.cloud.google.com/project-id"] == $host
     and .metadata.labels["app.kubernetes.io/managed-by"] == "platform-management"
     and .status.email == $node and .status.observedGeneration == .metadata.generation
-    and any(.status.conditions[]; .type=="Ready" and .status=="True")' >/dev/null
+    and any(.status.conditions[]; .type=="Ready" and .status=="True")' >/dev/null || {
+      echo 'The node identity is not ready or does not match the selected environment.' >&2
+      exit 1
+    }
 unset ACCESS_TOKEN
 echo "Verified the $target node identity on management."
 repo=(workloads --location=us-central1 --project="$project")
