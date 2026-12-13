@@ -1,11 +1,13 @@
 # Values to change: everything tied to the reference environment
 
+> **Earlier single-cluster setup.** This page belongs to the M5 cold-start test. For the domain architecture, use [management](../management/) and [its access guide](../management/access/). Never run the single-cluster teardown against management.
+
 > **Status: a draft dated 2026-11-30, written from the repositories. No
 > stand-up has been run from it.** Nobody has changed these values and built
 > the platform with the result. Whether the list is complete is known only by
 > reading, not by running ([STAND-UP.md](STAND-UP.md#not-known-until-someone-runs-it)).
 > The build remains "meant to be read, argued with and copied in part, not
-> installed" ([platform-factory-concept `README.md:15-16`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/README.md#L15-L16)).
+> installed" ([platform-factory `README.md:15-16`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/README.md#L15-L16)).
 >
 > *2026-12-01, evening:* corrected after a third cold read: the Makefile
 > row is an Override, and the repositories' own offline checks are listed.
@@ -41,7 +43,7 @@ commits after it had changed these three pages and nothing else;
 | `edge-config` | `dcc272a8ea37111515a57424eb70b3c0ddac6744` |
 | `svc-hello` | `8e8491c925c14d05628e42fbc2392555afd9d53e` |
 | `.github` (evidence only) | `3b00f5fd6416984252a7218c95c214834d2bf940` |
-| `platform-factory-concept` (evidence only) | `4c3e6d1ca49874878c65a5722434304dc585608a` |
+| `platform-factory` (evidence only) | `4c3e6d1ca49874878c65a5722434304dc585608a` |
 
 ## How to read this page
 
@@ -245,8 +247,7 @@ that ties namespaces, Gateways and policies together
 
 **Attribution.** `NOTICE` and `CITATION.cff` in each repository name the
 original repositories (for example [`NOTICE:6`](../NOTICE#L6), [`CITATION.cff:11-12`](../CITATION.cff#L11-L12)).
-The README says "the attribution to keep is in NOTICE, and CITATION.cff says
-how to cite it" ([`README.md:958-960`](../README.md#L958-L960)). Leave them.
+Keep the [original attribution](../NOTICE) and [citation metadata](../CITATION.cff) when changing environment values.
 
 **Test data that does not reach the cloud.** `platform-roles`' two must-fail
 fixtures carry the reference project id as a variable default

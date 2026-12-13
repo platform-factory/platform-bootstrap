@@ -1,5 +1,7 @@
 # Standing up the reference build from empty: the ordered runbook
 
+> **Earlier single-cluster setup.** This page belongs to the M5 cold-start test. For the domain architecture, use [management](../management/) and [its access guide](../management/access/). Never run the single-cluster teardown against management.
+
 > **Status: a draft dated 2026-11-30, written from the repositories. No
 > stand-up has been run from it.** Nobody has followed these steps, in this
 > order, on an empty GitHub organization and an empty billing account. Every
@@ -8,8 +10,8 @@
 > worked out by reading code and configuration, and nobody has recorded doing
 > it this way. Most steps are [I]. The build is still what its design repo
 > says it is: "meant to be read, argued with and copied in part, not
-> installed" ([platform-factory-concept `README.md:15-16`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/README.md#L15-L16)), and its FAQ answers "Can I install it or
-> run it?" with "No" ([platform-factory-concept `docs/FAQ.md:23-29`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/FAQ.md#L23-L29)). This page does not change
+> installed" ([platform-factory `README.md:15-16`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/README.md#L15-L16)), and its FAQ answers "Can I install it or
+> run it?" with "No" ([platform-factory `docs/FAQ.md:23-29`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/FAQ.md#L23-L29)). This page does not change
 > that. It is the path a reader would have to take to test it.
 >
 > *2026-12-01:* step 3 changed. Layer 0 now enables the Cloud Identity API,
@@ -39,18 +41,15 @@
 
 Companion pages: [GITHUB-SETUP.md](GITHUB-SETUP.md) (everything on GitHub
 before step 1) and [VALUES-TO-CHANGE.md](VALUES-TO-CHANGE.md) (every value
-tied to the reference environment, with permalinks). Line numbers in
-`platform-bootstrap` are relative links into this repository; every other
-repository is pinned at the commit listed at the top of
-[VALUES-TO-CHANGE.md](VALUES-TO-CHANGE.md).
+tied to the reference environment, with permalinks). README line references point to the version reviewed at `cad97cb`. Other local source links follow the current checkout. The [commit list](VALUES-TO-CHANGE.md) identifies the versions of the other repositories.
 
 ## Why this page exists
 
-The README's "Runbook: bootstrap from nothing" ([`README.md:199-292`](../README.md#L199-L292)) covers
-the four Terraform layers only. Its section 5 ([`README.md:294-535`](../README.md#L294-L535)) is the
+The README's "Runbook: bootstrap from nothing" ([`README.md:199-292`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L199-L292)) covers
+the four Terraform layers only. Its section 5 ([`README.md:294-535`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L294-L535)) is the
 order that worked for M2 on 2026-09-16, on the retired Crossplane engine and
 on a project that already existed, and a dated note at its top says which
-parts are old ([`README.md:296-307`](../README.md#L296-L307)). Nothing written down gives, in one
+parts are old ([`README.md:296-307`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L296-L307)). Nothing written down gives, in one
 order, the GitHub side, the Workspace side, the fifth Terraform root in
 `platform-roles`, the DNS delegation and the first tenant on the current
 engine (Config Connector, fed by Helm charts that only the platform renders).
@@ -89,7 +88,7 @@ These are given, not argued here.
    lifted. The reference build never met this condition: one person wrote
    every pull request and was the only member of `security`, and the one
    external route merged after the owner lifted the rule for ten seconds
-   ([platform-factory-concept `docs/build-log/m3-approval-boundary.md:131-136`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L131-L136), [platform-factory-concept `docs/build-log/m3-approval-boundary.md:150-155`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L150-L155)).
+   ([platform-factory `docs/build-log/m3-approval-boundary.md:131-136`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L131-L136), [platform-factory `docs/build-log/m3-approval-boundary.md:150-155`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L150-L155)).
 4. **`platform.thecloudgeek.io` is not your value.** It is the API group and
    label domain the author chose, as `argoproj.io` is Argo's. Leave it.
    [VALUES-TO-CHANGE.md](VALUES-TO-CHANGE.md#do-not-change) lists where it
@@ -109,7 +108,7 @@ Four Terraform layers in this repo build the floor: a project (layer 0), a
 network with the edge's DNS zones, addresses and certificate (layer 1), a
 GKE cluster (layer 2) and Argo CD (layer 3). Layers 0 and 1 persist. Layers 2
 and 3 are torn down between sessions and rebuilt by `scripts/cycle.sh`
-([`README.md:48-56`](../README.md#L48-L56)). A fifth Terraform root, in `platform-roles`, grants the
+([`README.md:48-56`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L48-L56)). A fifth Terraform root, in `platform-roles`, grants the
 Config Connector engine its permissions; it is applied by a person, once,
 after layer 0, and never by `cycle.sh` ([platform-roles `README.md:60-63`](https://github.com/platform-factory/platform-roles/blob/eb42cc19fe9c563a32762bb9e52fdcf3d89a132d/README.md#L60-L63)).
 
@@ -129,19 +128,19 @@ from your parent zone (a task at your DNS host), and the first image push
 
 | Need | Why, and where it is required |
 |---|---|
-| A Google Cloud billing account you can link a new project to, and permission to do so | Layer 0 links the project to `billing_account`, which has no default ([`layers/0-foundation/variables.tf:13-17`](../layers/0-foundation/variables.tf#L13-L17), [`layers/0-foundation/main.tf:11-23`](../layers/0-foundation/main.tf#L11-L23)). The M2 log names `roles/billing.user` on the billing account for project creation ([platform-factory-concept `docs/build-log/m2-paved-road.md:296-302`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2-paved-road.md#L296-L302)). |
-| Permission to create a project (and, if you use an organization, `roles/resourcemanager.projectCreator` on it) | Layer 0 creates the project; `org_id` and `folder_id` default to null ([`layers/0-foundation/variables.tf:19-29`](../layers/0-foundation/variables.tf#L19-L29)). The M2 log names the project-creator role ([platform-factory-concept `docs/build-log/m2-paved-road.md:296-302`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2-paved-road.md#L296-L302)). |
-| A Google Workspace or Cloud Identity domain, and an admin of it who can create groups and set group permissions | GKE resolves RBAC only through groups nested in `gke-security-groups@<domain>` ([`layers/0-foundation/variables.tf:37-56`](../layers/0-foundation/variables.tf#L37-L56), [`layers/2-cluster/gke.tf:95-134`](../layers/2-cluster/gke.tf#L95-L134)); the charts turn team `payments` into `payments@<orgDomain>` ([platform-config `charts/system/templates/access.yaml:3`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/charts/system/templates/access.yaml#L3)); the design repo lists it as a prerequisite ([platform-factory-concept `docs/TRY-IT.md:358-361`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/TRY-IT.md#L358-L361)). |
-| A domain you control, whose subdomain you can delegate (an NS record set at your parent DNS host) | Layer 1 creates a public Cloud DNS zone for `edge_domain` and a Google-managed certificate that validates only once the zone is delegated ([`layers/1-network/variables.tf:114-118`](../layers/1-network/variables.tf#L114-L118), [`layers/1-network/edge_certs.tf:14-16`](../layers/1-network/edge_certs.tf#L14-L16), [`layers/1-network/outputs.tf:144-147`](../layers/1-network/outputs.tf#L144-L147)). Layer 1's edge is not optional ([platform-factory-concept `docs/TRY-IT.md:358-361`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/TRY-IT.md#L358-L361)). |
-| Terraform >= 1.9 | Every layer's `versions.tf` ([`layers/0-foundation/versions.tf:6-14`](../layers/0-foundation/versions.tf#L6-L14)); the README ([`README.md:122`](../README.md#L122)). |
-| gcloud CLI, with `gcloud auth application-default login` | Every layer's Google provider uses application-default credentials; README ([`README.md:123-126`](../README.md#L123-L126)). |
-| kubectl and `gke-gcloud-auth-plugin` | `cycle.sh` refuses to start without kubectl and verifies by reading Applications ([`scripts/cycle.sh:206-222`](../scripts/cycle.sh#L206-L222), [`README.md:127-139`](../README.md#L127-L139)). |
+| A Google Cloud billing account you can link a new project to, and permission to do so | Layer 0 links the project to `billing_account`, which has no default ([`layers/0-foundation/variables.tf:13-17`](../layers/0-foundation/variables.tf#L13-L17), [`layers/0-foundation/main.tf:11-23`](../layers/0-foundation/main.tf#L11-L23)). The M2 log names `roles/billing.user` on the billing account for project creation ([platform-factory `docs/build-log/m2-paved-road.md:296-302`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2-paved-road.md#L296-L302)). |
+| Permission to create a project (and, if you use an organization, `roles/resourcemanager.projectCreator` on it) | Layer 0 creates the project; `org_id` and `folder_id` default to null ([`layers/0-foundation/variables.tf:19-29`](../layers/0-foundation/variables.tf#L19-L29)). The M2 log names the project-creator role ([platform-factory `docs/build-log/m2-paved-road.md:296-302`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2-paved-road.md#L296-L302)). |
+| A Google Workspace or Cloud Identity domain, and an admin of it who can create groups and set group permissions | GKE resolves RBAC only through groups nested in `gke-security-groups@<domain>` ([`layers/0-foundation/variables.tf:37-56`](../layers/0-foundation/variables.tf#L37-L56), [`layers/2-cluster/gke.tf:95-134`](../layers/2-cluster/gke.tf#L95-L134)); the charts turn team `payments` into `payments@<orgDomain>` ([platform-config `charts/system/templates/access.yaml:3`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/charts/system/templates/access.yaml#L3)); the design repo lists it as a prerequisite ([platform-factory `docs/TRY-IT.md:358-361`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/TRY-IT.md#L358-L361)). |
+| A domain you control, whose subdomain you can delegate (an NS record set at your parent DNS host) | Layer 1 creates a public Cloud DNS zone for `edge_domain` and a Google-managed certificate that validates only once the zone is delegated ([`layers/1-network/variables.tf:114-118`](../layers/1-network/variables.tf#L114-L118), [`layers/1-network/edge_certs.tf:14-16`](../layers/1-network/edge_certs.tf#L14-L16), [`layers/1-network/outputs.tf:144-147`](../layers/1-network/outputs.tf#L144-L147)). Layer 1's edge is not optional ([platform-factory `docs/TRY-IT.md:358-361`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/TRY-IT.md#L358-L361)). |
+| Terraform >= 1.9 | Every layer's `versions.tf` ([`layers/0-foundation/versions.tf:6-14`](../layers/0-foundation/versions.tf#L6-L14)); the README ([`README.md:122`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L122)). |
+| gcloud CLI, with `gcloud auth application-default login` | Every layer's Google provider uses application-default credentials; README ([`README.md:123-126`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L123-L126)). |
+| kubectl and `gke-gcloud-auth-plugin` | `cycle.sh` refuses to start without kubectl and verifies by reading Applications ([`scripts/cycle.sh:206-222`](../scripts/cycle.sh#L206-L222), [`README.md:127-139`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L127-L139)). |
 | curl | `cycle.sh` counts tenant files with it ([`scripts/cycle.sh:684-690`](../scripts/cycle.sh#L684-L690)). |
-| Docker with `buildx`, and `make` | The one image push ([svc-hello `Makefile:49-60`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/Makefile#L49-L60), [`README.md:141-143`](../README.md#L141-L143)). |
+| Docker with `buildx`, and `make` | The one image push ([svc-hello `Makefile:49-60`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/Makefile#L49-L60), [`README.md:141-143`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L141-L143)). |
 | git and the GitHub CLI `gh` | Copying repositories and applying rulesets ([GITHUB-SETUP.md](GITHUB-SETUP.md)). The `gh` commands there are written for this page [I]. |
 | Two GitHub identities: an author, and an approver who is in `security` and `platform` | The `security` team's required review on `external/**` in `edge-config`'s ruleset ([.github `rulesets/edge-config/20261111T215153Z-10-after-workflow-reviewers.json:1`](https://github.com/platform-factory/.github/blob/3b00f5fd6416984252a7218c95c214834d2bf940/rulesets/edge-config/20261111T215153Z-10-after-workflow-reviewers.json#L1)); GitHub does not let an author approve their own pull request ([edge-config `README.md:167-180`](https://github.com/platform-factory/edge-config/blob/dcc272a8ea37111515a57424eb70b3c0ddac6744/README.md#L167-L180)). |
-| At least one Google identity that is a member of the team group and is not a project owner, if you want to test team RBAC | A project owner is not a valid RBAC test subject ([`README.md:393-396`](../README.md#L393-L396)). Not needed for the target state itself [I]. |
-| Nothing about where you sit | The control plane is reached by its DNS endpoint and authorized by IAM ([`README.md:144-146`](../README.md#L144-L146)). |
+| At least one Google identity that is a member of the team group and is not a project owner, if you want to test team RBAC | A project owner is not a valid RBAC test subject ([`README.md:393-396`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L393-L396)). Not needed for the target state itself [I]. |
+| Nothing about where you sit | The control plane is reached by its DNS endpoint and authorized by IAM ([`README.md:144-146`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L144-L146)). |
 
 ## The steps
 
@@ -215,7 +214,7 @@ in any repository; the repositories give no command for that step.
   gcloud auth login
   gcloud auth application-default login
   ```
-  ([`README.md:123-126`](../README.md#L123-L126); the `gcloud auth login` line is the one
+  ([`README.md:123-126`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L123-L126); the `gcloud auth login` line is the one
   `cycle.sh` asks for when credentials have expired, [`scripts/cycle.sh:215-221`](../scripts/cycle.sh#L215-L221)).
 - **Where:** your laptop, in your clone of `platform-bootstrap`.
 - **Worked if:** `gcloud auth list` shows the identity that holds the billing
@@ -229,9 +228,9 @@ in any repository; the repositories give no command for that step.
 
 ### Step 2. Layer 0, genesis on local state, then move the state into its own bucket [I]
 
-The recorded runbook for this is [`README.md:209-245`](../README.md#L209-L245); layer 0 and layer 1
+The recorded runbook for this is [`README.md:209-245`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L209-L245); layer 0 and layer 1
 have been live in the reference project since 2026-08-06
-([`README.md:1123-1127`](../README.md#L1123-L1127)), but the current layer 0 (sixteen APIs, the
+([`README.md:1123-1127`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L1123-L1127)), but the current layer 0 (sixteen APIs, the
 `config-connector` service account) has never been applied to an empty
 project.
 
@@ -252,12 +251,12 @@ project.
   ```
   terraform init -backend-config="bucket=<project_id>-tfstate" -migrate-state
   ```
-  Answer `yes` ([`README.md:222-245`](../README.md#L222-L245), [`layers/0-foundation/backend.tf:1-20`](../layers/0-foundation/backend.tf#L1-L20)). The bucket is
+  Answer `yes` ([`README.md:222-245`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L222-L245), [`layers/0-foundation/backend.tf:1-20`](../layers/0-foundation/backend.tf#L1-L20)). The bucket is
   named `<project_id>-tfstate` ([`layers/0-foundation/main.tf:8`](../layers/0-foundation/main.tf#L8), [`layers/0-foundation/main.tf:147-148`](../layers/0-foundation/main.tf#L147-L148)),
   and this is the form `backend.tf`'s own comment gives
   ([`layers/0-foundation/backend.tf:9`](../layers/0-foundation/backend.tf#L9)). The README's record at that place
   shows `-backend-config="bucket=$(terraform output -raw tfstate_bucket)"`
-  ([`README.md:241`](../README.md#L241)); once the backend block is restored, that inner
+  ([`README.md:241`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L241)); once the backend block is restored, that inner
   `terraform output` stops with "Backend initialization required" and the
   bucket comes out empty, so do not use it [I].
 - **Lock files:** the first `terraform init` here, and every later one in
@@ -293,7 +292,7 @@ project.
   stops a step here on a new organization has not been tried [I]. The
   organization parent is the arrangement the reference project runs in, so it is the
   only one with a record: the README says the reference project "sits under
-  a Google Workspace org" ([`README.md:899-905`](../README.md#L899-L905)). The variable's own
+  a Google Workspace org" ([`README.md:899-905`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L899-L905)). The variable's own
   description says null "is the expected setup for this reference build"
   ([`layers/0-foundation/variables.tf:19-23`](../layers/0-foundation/variables.tf#L19-L23)); the two disagree, and the README
   describes what was built. Use `folder_id` in place of `org_id` only if
@@ -352,10 +351,10 @@ project.
 - **Why the step is still here:** until that date layer 0 did not enable it,
   and this step was one command by hand, which is how the reference project
   got it on 2026-09-16
-  ([`README.md:342-346`](../README.md#L342-L346), [`README.md:348-358`](../README.md#L348-L358)). The step keeps its number so
+  ([`README.md:342-346`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L342-L346), [`README.md:348-358`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L348-L358)). The step keeps its number so
   that every other step keeps its own. No apply of the new line is recorded
   anywhere: on the reference project it is declared and not yet applied
-  ([`README.md:1037-1041`](../README.md#L1037-L1041)). So this step is [I].
+  ([`README.md:1037-1041`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L1037-L1041)). So this step is [I].
 - **Worked if:** `gcloud services list --enabled --project=<project_id>`
   includes `cloudidentity.googleapis.com` (this page's command [I]). If it
   does not, run the command the reference project ran [C]:
@@ -367,14 +366,14 @@ project.
 ### Step 4. Google Groups: the umbrella group and the team group (4a and 4c [C]; 4b and 4d [I])
 
 **4a. Create the groups and nest them [C].** Recorded as run on 2026-09-16
-([`README.md:332-388`](../README.md#L332-L388); [systems `README.md:337-356`](https://github.com/platform-factory/systems/blob/87e9d412ddf80393563e25c8717643c1401b6bfd/README.md#L337-L356)). Group creation does not
+([`README.md:332-388`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L332-L388); [systems `README.md:337-356`](https://github.com/platform-factory/systems/blob/87e9d412ddf80393563e25c8717643c1401b6bfd/README.md#L337-L356)). Group creation does not
 touch the engine, so the record applies; what the current engine does with
 the groups is step 11's question. For the target state you need the umbrella
 group and one team group, `payments` (the team `svc-hello`'s tenant file
 names, [systems `tenants/svc-hello.yaml:50`](https://github.com/platform-factory/systems/blob/87e9d412ddf80393563e25c8717643c1401b6bfd/tenants/svc-hello.yaml#L50)). The reference build also created
 `checkout@`, for `svc-ledger`; you do not need it. One flag differs from the
 record: the README's record at that place shows `--group-display-name`
-([`README.md:367-378`](../README.md#L367-L378)), and the current gcloud accepts `--display-name` (the
+([`README.md:367-378`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L367-L378)), and the current gcloud accepts `--display-name` (the
 `gcloud identity groups create` reference page, read 2026-12-01, lists
 `--display-name` and no `--group-display-name`), so the commands below use
 `--display-name` [I].
@@ -396,14 +395,14 @@ gcloud identity groups memberships add \
 
 Every `gcloud identity` call needs `--billing-project`; without it the
 calls fail for a quota-project reason that has nothing to do with groups
-([`README.md:348-352`](../README.md#L348-L352)). The umbrella's local part must be exactly
+([`README.md:348-352`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L348-L352)). The umbrella's local part must be exactly
 `gke-security-groups` ([`layers/0-foundation/variables.tf:41-45`](../layers/0-foundation/variables.tf#L41-L45)); layer 0
 refuses anything else ([`layers/0-foundation/variables.tf:58-70`](../layers/0-foundation/variables.tf#L58-L70)).
 
 **4b. Remove the creator's direct membership of the umbrella group [I].**
 Creating the umbrella makes its creator a direct `OWNER`/`MEMBER`, and GKE
 wants groups only inside it. The reference build recorded this as to do, and
-it was still in place at the end of that day ([`README.md:390-393`](../README.md#L390-L393),
+it was still in place at the end of that day ([`README.md:390-393`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L390-L393),
 [systems `README.md:358-361`](https://github.com/platform-factory/systems/blob/87e9d412ddf80393563e25c8717643c1401b6bfd/README.md#L358-L361)). No repository gives the command. In the Admin
 console, or with this page's command [I, not run]:
 
@@ -423,7 +422,7 @@ page (read 2026-12-01); `--billing-project` is needed as for every
 **4c. Set "View Members" for group members, on the umbrella and on the team
 group [C].** In the Admin console. Without it GKE cannot read membership,
 and the failure looks exactly like group RBAC being switched off
-([`README.md:398-404`](../README.md#L398-L404), [`layers/2-cluster/gke.tf:118-126`](../layers/2-cluster/gke.tf#L118-L126)).
+([`README.md:398-404`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L398-L404), [`layers/2-cluster/gke.tf:118-126`](../layers/2-cluster/gke.tf#L118-L126)).
 Nothing in this step confirms 4c. The check below reads membership only, and
 the README records the setting without a console path or a command. A missed
 4c shows only when a person whose access comes through a group first uses
@@ -431,7 +430,7 @@ the README records the setting without a console path or a command. A missed
 fault [I].
 
 **4d. Put a person in `payments@` if you will test team access [I].** Not a
-project owner ([`README.md:393-396`](../README.md#L393-L396)). Not needed for the target state.
+project owner ([`README.md:393-396`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L393-L396)). Not needed for the target state.
 
 - **Worked if:** `gcloud identity groups memberships list --group-email=gke-security-groups@<domain> --billing-project=<project_id>`
   shows `payments@<domain>` and no person (this page's command [I]).
@@ -447,11 +446,11 @@ project owner ([`README.md:393-396`](../README.md#L393-L396)). Not needed for th
 - **Where:** `layers/0-foundation`.
 - **Do:** uncomment `gke_security_group = "gke-security-groups@<domain>"` in
   `terraform.tfvars`, then `terraform plan` and `terraform apply`
-  ([`layers/0-foundation/terraform.tfvars.example:10-22`](../layers/0-foundation/terraform.tfvars.example#L10-L22), [`README.md:406-408`](../README.md#L406-L408)).
+  ([`layers/0-foundation/terraform.tfvars.example:10-22`](../layers/0-foundation/terraform.tfvars.example#L10-L22), [`README.md:406-408`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L406-L408)).
 - **Creates:** one binding, `roles/container.clusterViewer` for the umbrella
   group ([`layers/0-foundation/iam.tf:172-181`](../layers/0-foundation/iam.tf#L172-L181)). The M2 apply of this step
   added fourteen resources, most of them the retired Crossplane identity
-  ([`README.md:406-416`](../README.md#L406-L416)); on today's layer 0 it should be one [I].
+  ([`README.md:406-416`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L406-L416)); on today's layer 0 it should be one [I].
 - **Worked if:** the plan shows one resource to add, and the apply succeeds.
   On a new project, expect two to add instead: this binding and the Workload
   Identity binding still missing from step 2. The apply then creates the
@@ -513,19 +512,19 @@ service account and database would not be created [I].
   terraform plan
   terraform apply
   ```
-  ([`README.md:247-261`](../README.md#L247-L261)). Layers 1 to 3 have no `backend.tf`: each one's
+  ([`README.md:247-261`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L247-L261)). Layers 1 to 3 have no `backend.tf`: each one's
   `backend "gcs"` block, with its own prefix, is in its `versions.tf`
   ([`layers/1-network/versions.tf:21-23`](../layers/1-network/versions.tf#L21-L23), [`layers/2-cluster/versions.tf:17-19`](../layers/2-cluster/versions.tf#L17-L19), [`layers/3-argocd/versions.tf:33-35`](../layers/3-argocd/versions.tf#L33-L35)),
   and the bucket comes from `-backend-config`.
 - **Order rule:** generate this plan only after step 5's apply. A plan made
   earlier reads `gke_security_group` as null, and the cluster is built with no
-  group RBAC and no error ([`README.md:324-330`](../README.md#L324-L330), [`layers/2-cluster/locals.tf:23-40`](../layers/2-cluster/locals.tf#L23-L40)).
+  group RBAC and no error ([`README.md:324-330`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L324-L330), [`layers/2-cluster/locals.tf:23-40`](../layers/2-cluster/locals.tf#L23-L40)).
 - **Creates:** the VPC and subnet, firewall, Cloud NAT, the jump box (always
   created), Private Services Access at `10.60.0.0/16`, the public and private
   DNS zones with one wildcard record each, two reserved addresses, the
   proxy-only subnet, a DNS authorization, a Google-managed wildcard
   certificate and its map, the Cloud Armor policy `edge-external` and an
-  alert policy. The README lists these by kind ([`README.md:53`](../README.md#L53), [`README.md:1013-1021`](../README.md#L1013-L1021)); the
+  alert policy. The README lists these by kind ([`README.md:53`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L53), [`README.md:1013-1021`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L1013-L1021)); the
   specifics are in the files: the jump box is "Always created"
   ([`layers/1-network/variables.tf:77-80`](../layers/1-network/variables.tf#L77-L80)), the Private Services Access range
   defaults to `10.60.0.0` and `/16` ([`layers/1-network/variables.tf:100-110`](../layers/1-network/variables.tf#L100-L110)), and the
@@ -548,8 +547,8 @@ service account and database would not be created [I].
   zone is at a third-party DNS host; the step is the same at any host [I].
 - **Record:** done on the current engine in M3; four NS records were in place
   by 16:59Z on 2026-11-03 and the certificate was `ACTIVE` when read at 17:11Z
-  ([platform-factory-concept `docs/build-log/m3-approval-boundary.md:298-305`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L298-L305)). The delegation is a
-  manual step, not in Terraform ([platform-factory-concept `docs/build-log/m3-approval-boundary.md:105-108`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L105-L108)).
+  ([platform-factory `docs/build-log/m3-approval-boundary.md:298-305`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L298-L305)). The delegation is a
+  manual step, not in Terraform ([platform-factory `docs/build-log/m3-approval-boundary.md:105-108`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L105-L108)).
 - **Worked if:** the name servers answer for the zone on a public resolver,
   for example `dig NS <edge_domain> @8.8.8.8` (this page's command [I]), and
   `gcloud certificate-manager certificates describe edge-ref-wildcard --location=global --project=<project_id>`
@@ -558,16 +557,16 @@ service account and database would not be created [I].
 
 > **Wait: DNS delegation.** In M3 the NS records went in three days after the
 > edge was ready, and about 12 hours of cluster ran with no test meanwhile
-> ([platform-factory-concept `docs/build-log/m3-approval-boundary.md:632-635`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L632-L635), [platform-factory-concept `docs/TRY-IT.md:363-366`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/TRY-IT.md#L363-L366)).
+> ([platform-factory `docs/build-log/m3-approval-boundary.md:632-635`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L632-L635), [platform-factory `docs/TRY-IT.md:363-366`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/TRY-IT.md#L363-L366)).
 > That was the time until the operator published the records, not DNS
 > propagation: when they were added was not observed
-> ([platform-factory-concept `docs/build-log/m3-approval-boundary.md:298-300`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L298-L300)). Do this step as
+> ([platform-factory `docs/build-log/m3-approval-boundary.md:298-300`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L298-L300)). Do this step as
 > soon as step 7 prints the name servers, and keep the cluster down while you
 > wait. Steps 9 and 10 do not need it; step 14 does.
 
 > **Wait: certificate issue.** In M3 the authorization read `AUTHORIZED` at
 > 17:04:01Z and the certificate was `ACTIVE` at 17:11Z, about twelve minutes
-> after the records were seen ([platform-factory-concept `docs/build-log/m3-approval-boundary.md:301-305`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L301-L305)).
+> after the records were seen ([platform-factory `docs/build-log/m3-approval-boundary.md:301-305`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L301-L305)).
 > One observation; the publish time is unknown.
 
 ### Step 9. Tell layers 2 and 3 about your project and your `platform-config` [I]
@@ -600,7 +599,7 @@ service account and database would not be created [I].
   waits for tenants you do not have. The manual alternative is
   `terraform init -backend-config="bucket=<project_id>-tfstate"` and
   `terraform apply` in `layers/2-cluster`, then in `layers/3-argocd`
-  ([`README.md:266-292`](../README.md#L266-L292)); their backend blocks are in each layer's `versions.tf`
+  ([`README.md:266-292`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L266-L292)); their backend blocks are in each layer's `versions.tf`
   ([`layers/2-cluster/versions.tf:17-19`](../layers/2-cluster/versions.tf#L17-L19), [`layers/3-argocd/versions.tf:33-35`](../layers/3-argocd/versions.tf#L33-L35)).
 - **Creates:** the regional cluster with private nodes, a DNS-only control
   plane, Workload Identity, group RBAC, Dataplane V2, the Gateway API and
@@ -624,15 +623,15 @@ service account and database would not be created [I].
 - **Record:** on the current engine `up` ran as a rebuild onto existing
   layers 0 and 1 with tenants in place: cycle 7 took 1960 s
   ([`scripts/cycle-results.tsv:59-63`](../scripts/cycle-results.tsv#L59-L63), whose `0` column is the exit code), with 0 manual
-  interventions by the M2b log ([platform-factory-concept `docs/build-log/m2b-engine-swap.md:1008-1009`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2b-engine-swap.md#L1008-L1009)); cycles 9 and 10 timed
+  interventions by the M2b log ([platform-factory `docs/build-log/m2b-engine-swap.md:1008-1009`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2b-engine-swap.md#L1008-L1009)); cycles 9 and 10 timed
   out at verify with 1 and 2 interventions
-  ([platform-factory-concept `docs/build-log/m3-approval-boundary.md:115-121`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L115-L121)). No `up` has run on a
+  ([platform-factory `docs/build-log/m3-approval-boundary.md:115-121`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L115-L121)). No `up` has run on a
   project with no tenant and no durable resource; see "Not known until
   someone runs it".
 - **If the cluster create fails with a stock-out:** set `node_locations` in
   `layers/2-cluster/terraform.tfvars` to zones with capacity and run `up`
   again ([`layers/2-cluster/terraform.tfvars.example:13-18`](../layers/2-cluster/terraform.tfvars.example#L13-L18)). Stock-outs
-  failed two cluster creates in M2b ([platform-factory-concept `docs/build-log/m2b-engine-swap.md:1897-1906`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2b-engine-swap.md#L1897-L1906)).
+  failed two cluster creates in M2b ([platform-factory `docs/build-log/m2b-engine-swap.md:1897-1906`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2b-engine-swap.md#L1897-L1906)).
 - **Your results file:** `up` appends to `scripts/cycle-results.tsv`, which
   in your copy still holds the reference build's 91 rows, so your first
   cycle number continues from theirs ([`scripts/cycle.sh:235-269`](../scripts/cycle.sh#L235-L269)). That
@@ -774,9 +773,9 @@ your cluster ([VALUES-TO-CHANGE.md](VALUES-TO-CHANGE.md#6-anything-else)).
   exist yet and the database is not there.
 - **Record:** on the current engine, a scratch tenant was onboarded from one
   file on 2026-10-29: the instance create began 12 s after the merge and the
-  GRANT Job completed 12m28s after it ([platform-factory-concept `docs/build-log/m2b-engine-swap.md:1048-1057`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2b-engine-swap.md#L1048-L1057)),
+  GRANT Job completed 12m28s after it ([platform-factory `docs/build-log/m2b-engine-swap.md:1048-1057`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2b-engine-swap.md#L1048-L1057)),
   with two manual interventions caused by reusing another tenant's repo
-  ([platform-factory-concept `docs/build-log/m2b-engine-swap.md:1059-1069`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2b-engine-swap.md#L1059-L1069)). `svc-onboard` went from
+  ([platform-factory `docs/build-log/m2b-engine-swap.md:1059-1069`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2b-engine-swap.md#L1059-L1069)). `svc-onboard` went from
   merge to a running workload in under two minutes on 2026-10-19
   ([systems `README.md:186-192`](https://github.com/platform-factory/systems/blob/87e9d412ddf80393563e25c8717643c1401b6bfd/README.md#L186-L192)). Neither was `svc-hello` on a new project.
 
@@ -800,8 +799,8 @@ your cluster ([VALUES-TO-CHANGE.md](VALUES-TO-CHANGE.md#6-anything-else)).
 - **Must be true:** step 11 merged; step 7 (Private Services Access).
 
 > **Wait: Cloud SQL create.** About eleven minutes for the scratch tenant's
-> instance, 12m28s to the GRANT Job ([platform-factory-concept `docs/build-log/m2b-engine-swap.md:1048-1057`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2b-engine-swap.md#L1048-L1057));
-> 13m59s for a second database on `svc-hello` ([platform-factory-concept `docs/build-log/m2b-engine-swap.md:390-398`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2b-engine-swap.md#L390-L398)).
+> instance, 12m28s to the GRANT Job ([platform-factory `docs/build-log/m2b-engine-swap.md:1048-1057`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2b-engine-swap.md#L1048-L1057));
+> 13m59s for a second database on `svc-hello` ([platform-factory `docs/build-log/m2b-engine-swap.md:390-398`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2b-engine-swap.md#L390-L398)).
 
 ### Step 13. Build and push the image by hand, then pin it [I]
 
@@ -828,7 +827,7 @@ No workflow builds or pushes images ([svc-hello `Makefile:1-9`](https://github.c
   ([svc-hello `k8s/deployment.yaml:204`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/k8s/deployment.yaml#L204)).
 - **Then:** commit `k8s/deployment.yaml` on a branch and open a pull request.
   The READMEs say `git push` to `main` ([svc-hello `README.md:224-227`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/README.md#L224-L227),
-  [`README.md:456`](../README.md#L456)), but the `main-protection` ruleset requires a pull
+  [`README.md:456`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L456)), but the `main-protection` ruleset requires a pull
   request for every change to `main` (live read, 2026-11-30), so a direct
   push is refused [I]. Merge it; Argo CD syncs `k8s/` from `main`.
 - **Who may push:** the person pushing needs write access to the System's
@@ -864,17 +863,17 @@ No workflow builds or pushes images ([svc-hello `Makefile:1-9`](https://github.c
   curl -s -o /dev/null -w '%{http_code}\n' https://hello-internal.<edge_domain>/notes
   ```
   prints `200` (this page's command [I]). `/notes` reads the database
-  ([platform-factory-concept `docs/build-log/m3-approval-boundary.md:313-316`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L313-L316)).
+  ([platform-factory `docs/build-log/m3-approval-boundary.md:313-316`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L313-L316)).
 - **Must be true:** steps 8 (certificate `ACTIVE`), 11, 12, 13.
 - **Record:** on the current engine, the one external route served 569 s
-  after its merge, 404 until then ([platform-factory-concept `docs/build-log/m3-approval-boundary.md:306-316`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L306-L316)).
+  after its merge, 404 until then ([platform-factory `docs/build-log/m3-approval-boundary.md:306-316`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L306-L316)).
   It merged with the rule lifted for ten seconds, because its author was the
-  only member of `security` ([platform-factory-concept `docs/build-log/m3-approval-boundary.md:134-136`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L134-L136), [platform-factory-concept `docs/build-log/m3-approval-boundary.md:151-155`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L151-L155)).
+  only member of `security` ([platform-factory `docs/build-log/m3-approval-boundary.md:134-136`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L134-L136), [platform-factory `docs/build-log/m3-approval-boundary.md:151-155`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L151-L155)).
   No route under `external/` has ever merged through the rule.
 
 > **Wait: route propagation.** About 2.5 minutes for the ApplicationSet's git
 > poll, then several minutes for the load balancer: 569 s from merge to 200
-> in M3 ([platform-factory-concept `docs/build-log/m3-approval-boundary.md:306-316`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L306-L316)).
+> in M3 ([platform-factory `docs/build-log/m3-approval-boundary.md:306-316`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L306-L316)).
 
 This is the target state.
 
@@ -885,20 +884,20 @@ This is the target state.
   PROJECT_ID=<project_id> SYSTEMS_REPO=<org>/systems ./scripts/cycle.sh down
   PROJECT_ID=<project_id> SYSTEMS_REPO=<org>/systems ./scripts/cycle.sh park
   ```
-  ([`README.md:627-644`](../README.md#L627-L644), [`README.md:531-535`](../README.md#L531-L535)).
+  ([`README.md:627-644`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L627-L644), [`README.md:531-535`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L531-L535)).
 - **Creates or removes:** `down` drains what the Gateways made, then destroys
   layers 3 and 2; layers 0 and 1, the database and the registry stay
-  ([`scripts/cycle.sh:928-938`](../scripts/cycle.sh#L928-L938), [`README.md:754-761`](../README.md#L754-L761)). `park` sets
+  ([`scripts/cycle.sh:928-938`](../scripts/cycle.sh#L928-L938), [`README.md:754-761`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L754-L761)). `park` sets
   `activationPolicy: NEVER` on every Cloud SQL instance labelled `system`
-  ([`README.md:818-826`](../README.md#L818-L826)).
+  ([`README.md:818-826`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L818-L826)).
 - **Record:** cycle 11, on the current engine: `down` 876 s with the scripted
   edge drain, `park` stopped two instances
   ([`scripts/cycle-results.tsv:86-92`](../scripts/cycle-results.tsv#L86-L92), whose `0` column is the exit code), with 0
-  interventions by the M3 log ([platform-factory-concept `docs/build-log/m3-approval-boundary.md:121-122`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L121-L122)).
+  interventions by the M3 log ([platform-factory `docs/build-log/m3-approval-boundary.md:121-122`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L121-L122)).
 - **Do not** merge a team move or a System removal while the cluster is down
-  ([`README.md:616-625`](../README.md#L616-L625)).
+  ([`README.md:616-625`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L616-L625)).
 - **Next `up`:** add `EXPECT_FRESH=1` only if you deleted a durable resource
-  on purpose ([`README.md:784-790`](../README.md#L784-L790)). If your copy of
+  on purpose ([`README.md:784-790`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L784-L790)). If your copy of
   `scripts/cycle-results.tsv` still holds the reference build's rows, the
   names `cloudsql/svc-hello-main` and `registry/svc-hello` are already in it
   ([`scripts/cycle-results.tsv:41`](../scripts/cycle-results.tsv#L41)); an `up` during which your instance is
@@ -910,22 +909,22 @@ This is the target state.
 ## What the target state does not need
 
 - **The VPN.** `enable_vpn` defaults to false and was never built
-  ([`layers/1-network/variables.tf:37-41`](../layers/1-network/variables.tf#L37-L41), [`README.md:42-44`](../README.md#L42-L44)); nothing in
+  ([`layers/1-network/variables.tf:37-41`](../layers/1-network/variables.tf#L37-L41), [`README.md:42-44`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L42-L44)); nothing in
   the path reads it [I].
 - **The Tailscale tailnet.** The jump box is always created by layer 1
   ([`layers/1-network/variables.tf:77-81`](../layers/1-network/variables.tf#L77-L81)), but joining it to a tailnet is a
-  separate manual step ([`README.md:180-197`](../README.md#L180-L197)) that only gives a laptop
+  separate manual step ([`README.md:180-197`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L180-L197)) that only gives a laptop
   routes to private addresses. `kubectl` and Terraform reach the cluster by
-  its DNS endpoint ([`README.md:152-160`](../README.md#L152-L160)), `cycle.sh` does the same
+  its DNS endpoint ([`README.md:152-160`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L152-L160)), `cycle.sh` does the same
   ([`scripts/cycle.sh:765-773`](../scripts/cycle.sh#L765-L773)), and the target state is reached from the
   public internet. So the target state needs neither the join nor the route
-  approval of README step 5G ([`README.md:514-529`](../README.md#L514-L529)) [I]. The jump box's
+  approval of README step 5G ([`README.md:514-529`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L514-L529)) [I]. The jump box's
   break-glass IAP path needs `roles/iap.tunnelResourceAccessor`
-  ([`README.md:176`](../README.md#L176)), also not needed here.
+  ([`README.md:176`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L176)), also not needed here.
 - **The by-hand database user** of README step 5F
-  ([`README.md:493-512`](../README.md#L493-L512)). That was the Crossplane provider's defect; Config
+  ([`README.md:493-512`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L493-L512)). That was the Crossplane provider's defect; Config
   Connector created the user for a scratch tenant and for a second database
-  on `svc-hello` ([platform-factory-concept `docs/build-log/m2b-engine-swap.md:390-398`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2b-engine-swap.md#L390-L398)). For
+  on `svc-hello` ([platform-factory `docs/build-log/m2b-engine-swap.md:390-398`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2b-engine-swap.md#L390-L398)). For
   `svc-hello`'s own first database on a new project it is not recorded; see
   below.
 
@@ -954,16 +953,16 @@ This is the target state.
   group is missing has never been observed.
 - **Whether the by-hand database IAM user is gone for `svc-hello` under
   Config Connector.** The README says so for one scratch tenant
-  ([`README.md:509-512`](../README.md#L509-L512)); the M2b log also shows the engine creating the
-  user for `svc-hello`'s second database ([platform-factory-concept `docs/build-log/m2b-engine-swap.md:390-398`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2b-engine-swap.md#L390-L398)).
+  ([`README.md:509-512`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L509-L512)); the M2b log also shows the engine creating the
+  user for `svc-hello`'s second database ([platform-factory `docs/build-log/m2b-engine-swap.md:390-398`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2b-engine-swap.md#L390-L398)).
   `svc-hello`'s own `main` database was adopted, with its user, from M2
-  ([platform-factory-concept `docs/build-log/m2b-engine-swap.md:578-582`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2b-engine-swap.md#L578-L582)), so its first creation on
+  ([platform-factory `docs/build-log/m2b-engine-swap.md:578-582`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2b-engine-swap.md#L578-L582)), so its first creation on
   Config Connector has not happened. If the app logs
   `password authentication failed for user "svc-hello@<project_id>.iam"`,
-  the user is missing ([`README.md:507-508`](../README.md#L507-L508)).
+  the user is missing ([`README.md:507-508`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L507-L508)).
 - **Whether the image push must happen inside a verify window.** In M2 it
   did: the first bring-up onboarded the tenant during `up`, and the push was
-  made while verify waited ([`README.md:468-483`](../README.md#L468-L483)). In this page's order the
+  made while verify waited ([`README.md:468-483`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L468-L483)). In this page's order the
   tenant arrives after `up` has finished (steps 10 then 11), so no verify
   window is open during the push [I]. If you onboard the tenant before the
   first `up`, expect the M2 shape: push once the registry is Ready, and
@@ -981,24 +980,24 @@ This is the target state.
   `edge` Application reports Healthy with Gateways that carry no route, and
   how long the first cold pulls through new Artifact Registry remotes take,
   has not been observed [I]. Cycles 1 to 3 (M1) ran with no durable
-  resources, on a different platform ([`README.md:745-746`](../README.md#L745-L746), [`README.md:1137-1144`](../README.md#L1137-L1144)).
+  resources, on a different platform ([`README.md:745-746`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L745-L746), [`README.md:1137-1144`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L1137-L1144)).
 - **Quota and stock-outs in a new billing account.** Two cluster creates
   failed with "does not have enough resources available" in M2b
-  ([platform-factory-concept `docs/build-log/m2b-engine-swap.md:1897-1906`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2b-engine-swap.md#L1897-L1906)). The M2 log says billing
+  ([platform-factory `docs/build-log/m2b-engine-swap.md:1897-1906`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2b-engine-swap.md#L1897-L1906)). The M2 log says billing
   accounts carry a project-creation quota, "confirm before the test", and
-  that was never verified ([platform-factory-concept `docs/build-log/m2-paved-road.md:304-305`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2-paved-road.md#L304-L305)). Not
+  that was never verified ([platform-factory `docs/build-log/m2-paved-road.md:304-305`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m2-paved-road.md#L304-L305)). Not
   known: whether a new account's default quotas (regional CPUs for three
   `e2-standard-4` nodes and up to six under autoscaling,
   [`layers/2-cluster/variables.tf:19-40`](../layers/2-cluster/variables.tf#L19-L40); global and regional addresses;
   Cloud SQL) cover this build, and whether a Free Trial account allows it.
 - **Total time and total cost.** No stand-up from an empty account has been
-  timed ([platform-factory-concept `docs/TRY-IT.md:368-370`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/TRY-IT.md#L368-L370), [platform-factory-concept `docs/FAQ.md:23-29`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/FAQ.md#L23-L29)). The measured
-  times are rebuilds onto existing layers ([platform-factory-concept `docs/TRY-IT.md:374-377`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/TRY-IT.md#L374-L377)). No
+  timed ([platform-factory `docs/TRY-IT.md:368-370`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/TRY-IT.md#L368-L370), [platform-factory `docs/FAQ.md:23-29`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/FAQ.md#L23-L29)). The measured
+  times are rebuilds onto existing layers ([platform-factory `docs/TRY-IT.md:374-377`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/TRY-IT.md#L374-L377)). No
   measured spend exists for the current configuration (Config Connector, the
-  Gateway, Cloud Armor) ([platform-factory-concept `docs/TRY-IT.md:384-390`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/TRY-IT.md#L384-L390)); the README's hourly
+  Gateway, Cloud Armor) ([platform-factory `docs/TRY-IT.md:384-390`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/TRY-IT.md#L384-L390)); the README's hourly
   and monthly figures are list-price arithmetic written before M3 and leave
   out the load balancers, Cloud Armor, DNS, the certificate and Cloud SQL
-  ([`README.md:64-68`](../README.md#L64-L68), [`README.md:587-593`](../README.md#L587-L593)). The DNS wait (step 8) can
+  ([`README.md:64-68`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L64-L68), [`README.md:587-593`](https://github.com/platform-factory/platform-bootstrap/blob/cad97cbb4cef1d9cf2a79f76335a4c18cdfae8be/README.md#L587-L593)). The DNS wait (step 8) can
   dominate the elapsed time.
 - **Whether `networkservices.googleapis.com` is needed** for the first
   Gateway. Layer 0 left it out on purpose and says to add it if the first

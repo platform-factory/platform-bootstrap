@@ -1,51 +1,30 @@
 # Platform Factory bootstrap
 
-Start with [management](management/) for the development pilot. Terraform creates the management GKE cluster, its network and controller identities, then installs Argo CD. [Management GitOps](https://github.com/platform-factory/platform-management) owns the downstream environment. No workload cluster belongs in these Terraform roots.
+Start with the [management guide](management/) and [keyless access guide](management/access/). Terraform creates the management network, GKE cluster and controller identities, then installs Argo CD. The [management repository](https://github.com/platform-factory/platform-management) declares the downstream development and staging environments. Each workload cluster runs its own Argo CD.
 
-The [keyless access guide](management/access/) covers GitHub Actions, the deployment service account and the separate image publisher. Verify the target and state bucket before applying.
+| Task | Start here |
+|---|---|
+| Verify management setup without deploying | [Offline checks](management/README.md#verify-offline) |
+| Review deployment and image publication identities | [Federated access](management/access/) |
+| Understand the first deployment and manual steps | [Pilot log](https://github.com/platform-factory/platform-factory/blob/main/docs/build-log/development-pilot.md) |
+| Change which workload version runs | [Environment release selections](https://github.com/platform-factory/platform-config/tree/main/fleet) |
+
+Check the intended project and state bucket before applying. Keep the management roots separate from the original four layers. Never run the old teardown scripts against management or workload clusters.
+
+<details>
+<summary>Historical reference · single-cluster installation</summary>
 
 ## Earlier single-cluster build
 
 The four layers, cycle scripts and setup instructions below belong to the original reference installation. Keep their state separate from management. Never use its teardown scripts against the management project.
 
-## Why (the mental model)
+## Why the project uses four Terraform layers
 
-Three things are true about a reference build like this one:
+The project and network stay in place between sessions. The rebuild script recreates the cluster and Argo CD. A change to cloud identity or networking can still require another Terraform apply.
 
-1. **Most of the platform shouldn't be Terraform's problem.** Namespaces,
-   workloads, Gateway routes, policies, secrets wiring — all of that changes
-   far more often than a VPC does, and it lives in the GitOps repos
-   (`platform-config` and friends), where CODEOWNERS assigns ownership
-   per path — security can own the policy folders while platform owns the
-   charts — all synced continuously by Argo CD. Terraform's job is to
-   get *just enough* running that Argo CD can take over: a project, a
-   network, a cluster, and Argo CD itself. That's it. Hence "layer 0" —
-   everything above it is a different system's job.
+The table contains historical estimates from before the current routing setup. It excludes costs added in M3. The project has no measured total for the current configuration.
 
-2. **Not everything in that "just enough" is equally expensive to keep
-   around.** A GCP project and an empty GCS bucket cost nothing sitting
-   idle. A running GKE cluster with worker nodes costs money every hour it
-   exists. If this repo is going to be rebuilt and torn down across working
-   sessions (it is — see `docs/build-log/` in the design-seed repo), those
-   two facts need to live in *different* blast radii, so destroying the
-   expensive one never touches the cheap one.
-
-3. **The network is a persistent fact, not a disposable one.** In a real
-   corporate environment the cloud doesn't live by itself — the network and
-   its connections to other networks persist; compute is disposable. This
-   build was designed with exactly that shape in miniature: a VPN from this
-   VPC to a home network for testing. HA VPN gateways get new Google-side
-   public IPs every time they're recreated, so a VPC that died and was
-   rebuilt between sessions would force manual peer reconfiguration on the
-   other end every single time. That VPN was never built: its code in
-   `1-network` stays off (`enable_vpn = false`), and ADR-0011 chose an
-   identity-gated endpoint and a Tailscale jump box for user access instead.
-   So the VPC — and any connection to it — has to outlive the cluster, not
-   just the whole reference build outlive nothing.
-
-That's the reasoning behind four layers instead of one Terraform root:
-
-| Layer | Owns | Cost to leave running | Torn down between sessions? |
+| Layer | Owns | Historical estimate before M3 | Torn down between sessions? |
 |---|---|---|---|
 | `0-foundation` | GCP project, enabled APIs, the Terraform state bucket | ~$0 | No — stays up |
 | `1-network` | VPC, subnet, baseline firewall, Cloud NAT, the Tailscale subnet-router jump box, and a gated VPN gateway/tunnels/BGP to a peer network (off, never built), Private Services Access, and (since M3) the edge's DNS zones, addresses, proxy-only subnet, certificate, Cloud Armor policy and alert policy | ~$5/month, effectively all of it Cloud NAT (one attached VM between sessions); the e2-micro jump box is free-tier, and the VPN adds an hourly cost only if `enable_vpn` is true | No — stays up |
@@ -242,7 +221,7 @@ terraform init -backend-config="bucket=$(terraform output -raw tfstate_bucket)" 
 Answer "yes" when prompted to copy state to the new backend. From here on,
 `0-foundation`'s state lives in GCS like every other layer's.
 
-### 2. `1-network` — VPC + subnet (+ VPN, once the peer is ready)
+### 2. `1-network` and the subnet
 
 ```
 cd ../1-network
@@ -301,7 +280,7 @@ root plus one child Application per file in that directory, all
 > Where the steps below name Crossplane, a Composition, an XR, a managed
 > resource or the `crossplane-provider-gcp` account, they describe the old
 > engine. Its history is in the
-> [M2b build log](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/build-log/m2b-engine-swap.md) and on
+> [M2b build log](https://github.com/platform-factory/platform-factory/blob/main/docs/build-log/m2b-engine-swap.md) and on
 > platform-config's `crossplane` branch.
 >
 > *Added 2026-11-30:* for the current engine, the ordered path from an empty
@@ -507,7 +486,7 @@ The symptom that tells you it is missing is in the application log:
 Count this as a manual intervention every time on Crossplane. Config Connector
 creates the IAM user itself: M2b's scratch tenant got its database user and
 its GRANT Job with no such step on 2026-10-29
-([M2b build log](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/build-log/m2b-engine-swap.md)).
+([M2b build log](https://github.com/platform-factory/platform-factory/blob/main/docs/build-log/m2b-engine-swap.md)).
 
 **G. Re-advertise the tailnet routes.** The PSA range is a fourth entry in
 `private_ranges` and an already-joined jump box does not pick it up:
@@ -738,7 +717,7 @@ inflate the count. Don't edit the numbers by hand.
 > each `ArtifactRegistryRepository` and `SQLInstance`.
 > Where this section says Crossplane, a Composition, a claim XR or
 > `crossplane.io/external-name`, it describes the old engine
-> ([M2b build log](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/build-log/m2b-engine-swap.md)).
+> ([M2b build log](https://github.com/platform-factory/platform-factory/blob/main/docs/build-log/m2b-engine-swap.md)).
 
 Through M1, "rebuild from empty" was literally true: nothing running in the
 cluster had created anything outside it, so a teardown left a clean slate and
@@ -890,7 +869,7 @@ access.
   GitHub (pulling `platform-config`) over Cloud NAT. On the Config Connector
   cluster, M3 re-read the NAT log on 2026-10-31: 209 of 210 entries went to
   GitHub on 443, one was a test probe, and none went to a public registry
-  (C-23, [M3 build log](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/build-log/m3-approval-boundary.md)).
+  (C-23, [M3 build log](https://github.com/platform-factory/platform-factory/blob/main/docs/build-log/m3-approval-boundary.md)).
   Layer 0 stopped declaring Crossplane's `artifactregistry.reader` grant on
   2026-11-29 (#36), with the old identity, and the layer-0 apply of the same
   day removed it (Status, below).
@@ -945,21 +924,9 @@ abstraction value. If that changes (e.g. a real multi-environment build
 reusing the same network or cluster shape), it's a reason to add one then,
 not now.
 
-## Part of the Platform Factory
+## About Platform Factory
 
-This repo is one of the 14 in the `platform-factory` GitHub organisation,
-which together hold the **Platform Factory** pattern's design seed and its
-reference implementation. The design seed — pattern docs, ADRs, and the
-build plan — lives at [https://github.com/platform-factory/platform-factory-concept](https://github.com/platform-factory/platform-factory-concept).
-
-Platform Factory was designed and written by **Ronak Patel**
-([thecloudgeek LLC](https://github.com/thecloudgeek)). Licensed Apache-2.0 —
-the attribution to keep is in [NOTICE](NOTICE), and
-[CITATION.cff](CITATION.cff) says how to cite it.
-
-This repo was built in **M1** and changed in **M2**, **M2b** and **M3**
-([milestones](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/GLOSSARY.md));
-Status, below, says how.
+[Platform Factory](https://github.com/platform-factory/platform-factory) · [How it was built](https://github.com/platform-factory/platform-factory/blob/main/docs/archive/README.md#how-this-was-built) · [Apache 2.0](LICENSE) · [Attribution](NOTICE) · [Citation](CITATION.cff)
 
 ## Status
 
@@ -988,7 +955,7 @@ plan that reads "No changes".
 By reading, nothing on `main` uses the removed grants; no cluster has been
 built since, so that is not yet shown, and the next `cycle.sh up` is the
 first run without them. The
-[M2b build log](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/build-log/m2b-engine-swap.md)
+[M2b build log](https://github.com/platform-factory/platform-factory/blob/main/docs/build-log/m2b-engine-swap.md)
 records the apply in the post-close addendum of 2026-11-29 on the old
 engine's identity.
 
@@ -1016,12 +983,12 @@ and map, the Cloud Armor policy and an alert policy (14 added); layer 2's
 Dataplane V2, Gateway API channel and FQDN network policy rode the rebuild.
 `cycle.sh down` now drains what Gateways made before it destroys the cluster
 (`b4bfa1d`)
-([M3 build log](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/build-log/m3-approval-boundary.md)).
+([M3 build log](https://github.com/platform-factory/platform-factory/blob/main/docs/build-log/m3-approval-boundary.md)).
 
 **M2b (closed 2026-10-31).** One additive change to the Terraform and the
 script (`e7e180c`): layer 0 gained the `config-connector` service account and
 the Cloud Asset API, and `cycle.sh` learned to run on both engines
-([M2b build log](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/build-log/m2b-engine-swap.md)).
+([M2b build log](https://github.com/platform-factory/platform-factory/blob/main/docs/build-log/m2b-engine-swap.md)).
 
 **Open items as last recorded (re-checked in part on 2026-11-29):** codifying
 or disabling the two APIs enabled by hand in M2 (`cloudidentity`,
@@ -1140,3 +1107,5 @@ an empty cluster with no manual ordering, and every image on it — Crossplane,
 its six GCP provider packages, and Argo CD's own — arrived through Artifact
 Registry with zero registry egress in the NAT logs. Grades and the evidence
 behind them are in the design-seed repo's build log (`docs/build-log/`).
+
+</details>

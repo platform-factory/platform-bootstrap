@@ -2,14 +2,14 @@ cff-version: 1.2.0
 message: "If you use or build on this work, please cite it as below."
 type: software
 title: "Platform Factory: platform-bootstrap"
-abstract: "Terraform layer 0 of the Platform Factory reference implementation: the cloud project, network, GKE cluster, workload identity, and Argo CD itself."
+abstract: "Terraform foundations for a Google Cloud management cluster and its Argo CD installation. The repository also preserves the earlier single-cluster layers and rebuild scripts."
 authors:
   - family-names: Patel
     given-names: Ronak
     affiliation: thecloudgeek LLC
     orcid: "https://orcid.org/0009-0002-3753-2193"
 repository-code: "https://github.com/platform-factory/platform-bootstrap"
-url: "https://github.com/platform-factory/platform-factory-concept"
+url: "https://github.com/platform-factory/platform-factory"
 license: Apache-2.0
 keywords:
   - Platform Factory

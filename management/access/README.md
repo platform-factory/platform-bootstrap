@@ -13,6 +13,10 @@ Protect the two caller branches and workflow changes. Keep billing, downstream
 project creation and IAM federation administration separate. Give the publisher
 no state or cluster privileges.
 
+## Who pulls the image
+
+Publication and download use different identities. The publisher writes to the shared `workloads` repository. [Node access](dev-pull.sh) handles reads for the selected development or staging node identity. Verify the target environment before granting access. The application service account has a separate purpose. Its domain data permissions do not come from the node’s registry role.
+
 ## Inspect without changing access
 
 Run from the repository root with Bash, jq and an authenticated gcloud CLI with
