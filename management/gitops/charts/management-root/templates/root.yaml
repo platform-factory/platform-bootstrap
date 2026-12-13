@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: environments
+  annotations:
+    helm.sh/resource-policy: keep
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: management-root
+  namespace: {{ .Release.Namespace }}
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/platform-factory/platform-management.git
+    path: apps
+    targetRevision: main
+    helm:
+      valuesObject:
+        managementProject: {{ required "managementProject is required" .Values.managementProject | quote }}
+        kccEmail: {{ required "kccEmail is required" .Values.kccEmail | quote }}
+        installerEmail: {{ required "installerEmail is required" .Values.installerEmail | quote }}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  {{- if .Values.autoSync }}
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+  {{- end }}

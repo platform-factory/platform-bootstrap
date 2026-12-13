@@ -1,0 +1,5 @@
+apiVersion: v2
+name: management-root
+description: Seed the local management Application without a cascading-delete finalizer
+type: application
+version: 0.1.0
