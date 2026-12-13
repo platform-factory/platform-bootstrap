@@ -5,7 +5,7 @@ on:
       component:
         type: choice
         description: Management component
-        options: [identity, core, gitops, dev-pull]
+        options: [identity, core, gitops, dev-pull, staging-pull]
         default: identity
         required: true
       apply:
@@ -54,8 +54,8 @@ jobs:
             "https://storage.googleapis.com/storage/v1/b/$TF_VAR_state_bucket/o?maxResults=1&fields=kind" \
             | jq -e '.kind == "storage#objects"'
           echo "Service account token and state access verified." >> "$GITHUB_STEP_SUMMARY"
-      - name: Verify the development node and reconcile its pull grant
-        if: inputs.component == 'dev-pull'
+      - name: Verify the workload node and reconcile its pull grant
+        if: inputs.component == 'dev-pull' || inputs.component == 'staging-pull'
         env:
           ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: bash management/access/dev-pull.sh
