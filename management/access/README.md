@@ -92,3 +92,13 @@ gcloud iam service-accounts remove-iam-policy-binding "$SA" --member="$MEMBER" -
 Cancel active runs and review audit logs. Issued tokens can remain usable until
 expiry. Local `gcloud auth revoke` and `gcloud auth application-default revoke`
 affect local credentials independently and leave GitHub federation configured.
+
+## Development image access
+
+For the pilot, the management project ends in `-mgmt` and hosts the `workloads` registry. Once Config Connector reports the development node identity ready, the [management workflow](../../.github/workflows/management.yml) can verify it and grant the node reader access to this repository. This separate step is required because the application image and cluster live in different projects. It requires no downstream Terraform stack. All nodes with that identity can read every image in the repository. Keep sensitive images in separate repositories.
+
+Run a preview, review the result, then run the same dispatch with `apply=true` to grant access. The check derives the node identity from the management project and verifies the actual controller record through the management cluster DNS endpoint. Repeated runs leave the same binding in place. Remove the grant separately when retiring development.
+
+```sh
+gh workflow run management.yml -R platform-factory/platform-bootstrap --ref main -f component=dev-pull -f apply=false
+```
