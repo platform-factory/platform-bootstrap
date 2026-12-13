@@ -1,5 +1,7 @@
 # GitHub-side setup, before step 1 of the stand-up
 
+> **Earlier single-cluster setup.** This page belongs to the M5 cold-start test. For the domain architecture, use [management](../management/) and [its access guide](../management/access/). Never run the single-cluster teardown against management.
+
 > **Status: a draft dated 2026-11-30, written from the repositories and from
 > read-only GitHub API calls. No stand-up has been run from it, and none of
 > the commands on this page has been run against a new organization.** Labels
@@ -7,7 +9,7 @@
 > citation; **[I]** worked out by reading. Every `gh` command on this page is
 > this page's own and is [I] unless it is cited. The build remains "meant to
 > be read, argued with and copied in part, not installed"
-> ([platform-factory-concept `README.md:15-16`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/README.md#L15-L16)).
+> ([platform-factory `README.md:15-16`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/README.md#L15-L16)).
 >
 > *2026-12-01, evening:* corrected after a third cold read: the git
 > credential and token scope for the first push, how to read the Actions
@@ -34,7 +36,7 @@ you copy the repositories are in [VALUES-TO-CHANGE.md](VALUES-TO-CHANGE.md).
 The design's rule is that a change stays in the team's repository unless
 someone outside the team must approve it, and the approvals "are enforced by
 GitHub alone, where they are enforced at all"
-([platform-factory-concept `README.md:3-5`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/README.md#L3-L5), [platform-factory-concept `README.md:8-10`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/README.md#L8-L10)). In `edge-config`
+([platform-factory `README.md:3-5`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/README.md#L3-L5), [platform-factory `README.md:8-10`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/README.md#L8-L10)). In `edge-config`
 that is a rule of the repository's ruleset ([edge-config `README.md:19-24`](https://github.com/platform-factory/edge-config/blob/dcc272a8ea37111515a57424eb70b3c0ddac6744/README.md#L19-L24)). Nothing in the cluster
 checks that a merged route was approved ([edge-config `README.md:141-145`](https://github.com/platform-factory/edge-config/blob/dcc272a8ea37111515a57424eb70b3c0ddac6744/README.md#L141-L145)). So a
 stand-up that gets the rulesets wrong can still reach the target state and
@@ -73,7 +75,7 @@ says nothing about this rule
 ([docs.github.com, about rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)).
 The design repo records the rule as "generally available 2026-02-17 [I;
 re-read before the change]"
-([platform-factory-concept `docs/adr/0021-the-approval-boundary-on-the-config-connector-engine.md:245-247`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/adr/0021-the-approval-boundary-on-the-config-connector-engine.md#L245-L247)).
+([platform-factory `docs/adr/0021-the-approval-boundary-on-the-config-connector-engine.md:245-247`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/adr/0021-the-approval-boundary-on-the-config-connector-engine.md#L245-L247)).
 Neither page says the rule needs a paid plan, and neither says it does not.
 This page states no plan requirement. Create the organization on the Free
 plan (section 1) and run the test below. If it fails, upgrade the
@@ -161,7 +163,7 @@ The eight left out, checked against each README:
 | `svc-onboard` | The third tenant, offboarded in M2b; its name is retired ([svc-onboard `README.md:1-8`](https://github.com/platform-factory/svc-onboard/blob/56468b7a51ed27979cf6d0c75a73a6d7cde18fc4/README.md#L1-L8), [systems `retired.yaml:24-25`](https://github.com/platform-factory/systems/blob/87e9d412ddf80393563e25c8717643c1401b6bfd/retired.yaml#L24-L25)). The name stays in `retired.yaml`, which is harmless; no tenant file points at the repo. |
 | `svc-ledger` | The second tenant, a placeholder nginx with one database ([svc-ledger `README.md:1-8`](https://github.com/platform-factory/svc-ledger/blob/1404bd944c665fc3ee0574828d4eb1b094a0722f/README.md#L1-L8)). **It is still a live tenant in the reference `systems` repo** ([systems `tenants/svc-ledger.yaml:60`](https://github.com/platform-factory/systems/blob/87e9d412ddf80393563e25c8717643c1401b6bfd/tenants/svc-ledger.yaml#L60)); left in your copy, the platform would sync the reference organization's public `svc-ledger` and create its database and its `checkout@` grants. Step 0 leaves `tenants/svc-ledger.yaml` out of your copy; nothing else on the path needs the repo. |
 | `.github` | The organization profile and the hand-kept ruleset records. Read here for evidence; nothing reads it at run time. Two workflow comments mention it ([edge-config `.github/workflows/check.yml:6-10`](https://github.com/platform-factory/edge-config/blob/dcc272a8ea37111515a57424eb70b3c0ddac6744/.github/workflows/check.yml#L6-L10), [svc-hello `.github/workflows/validate.yml:25`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/.github/workflows/validate.yml#L25)). |
-| `platform-factory-concept` | The design seed, ADRs and build logs; cited by the READMEs and NOTICE files, read by nothing at run time ([platform-factory-concept `README.md:15-16`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/README.md#L15-L16)). |
+| `platform-factory` | The design seed, ADRs and build logs; cited by the READMEs and NOTICE files, read by nothing at run time ([platform-factory `README.md:15-16`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/README.md#L15-L16)). |
 
 ## 1. The organization [I]
 
@@ -170,7 +172,7 @@ organization cannot be created with the public REST API on github.com, as
 far as this page's author knows [I]). Make the author and the approver
 members. Keep a third identity, or the approver, as owner. An owner can edit
 a ruleset, and the reference build's one external route merged because the
-owner lifted the rule ([platform-factory-concept `docs/build-log/m3-approval-boundary.md:441-448`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L441-L448));
+owner lifted the rule ([platform-factory `docs/build-log/m3-approval-boundary.md:441-448`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L441-L448));
 the target state forbids that.
 
 **Which identity does what** [I]. Three roles; each section below says
@@ -368,7 +370,7 @@ The reference access levels could not be read (above). What the path needs:
 | `platform-roles` | read (public) | write | CODEOWNERS names `security` ([platform-roles `.github/CODEOWNERS:5`](https://github.com/platform-factory/platform-roles/blob/eb42cc19fe9c563a32762bb9e52fdcf3d89a132d/.github/CODEOWNERS#L5)). |
 | `platform-config` | write | read (public) | CODEOWNERS names `platform` ([platform-config `.github/CODEOWNERS:1`](https://github.com/platform-factory/platform-config/blob/0124fd28cd83148c30f1f127ae89a297dcee6220/.github/CODEOWNERS#L1)). |
 | `systems` | write | read (public) | CODEOWNERS names `platform` ([systems `.github/CODEOWNERS:1`](https://github.com/platform-factory/systems/blob/87e9d412ddf80393563e25c8717643c1401b6bfd/.github/CODEOWNERS#L1)). |
-| `edge-config` | write | **write** | The required reviewer team needs write access for its approval to count ([platform-factory-concept `docs/build-log/m3-approval-boundary.md:131-136`](https://github.com/platform-factory/platform-factory-concept/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L131-L136)); CODEOWNERS names both ([edge-config `.github/CODEOWNERS:1-2`](https://github.com/platform-factory/edge-config/blob/dcc272a8ea37111515a57424eb70b3c0ddac6744/.github/CODEOWNERS#L1-L2)). |
+| `edge-config` | write | **write** | The required reviewer team needs write access for its approval to count ([platform-factory `docs/build-log/m3-approval-boundary.md:131-136`](https://github.com/platform-factory/platform-factory/blob/4c3e6d1ca49874878c65a5722434304dc585608a/docs/build-log/m3-approval-boundary.md#L131-L136)); CODEOWNERS names both ([edge-config `.github/CODEOWNERS:1-2`](https://github.com/platform-factory/edge-config/blob/dcc272a8ea37111515a57424eb70b3c0ddac6744/.github/CODEOWNERS#L1-L2)). |
 | `svc-hello` | write | read (public) | CODEOWNERS names `platform` ([svc-hello `.github/CODEOWNERS:1`](https://github.com/platform-factory/svc-hello/blob/8e8491c925c14d05628e42fbc2392555afd9d53e/.github/CODEOWNERS#L1)). |
 
 As the setup identity:
