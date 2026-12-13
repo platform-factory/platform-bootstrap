@@ -1,14 +1,12 @@
-# platform-bootstrap
+# Platform Factory bootstrap
 
-Terraform layer 0 for the Platform Factory reference implementation: the
-cloud project, network, GKE cluster, workload identity, and Argo CD itself.
-Once Argo CD is running and pointed at [platform-config](https://github.com/platform-factory/platform-config),
-everything inside the cluster is GitOps's job — tenants, services,
-databases, policy, routes. Terraform's job here does not end, though; it
-recurs. A new platform capability that needs cloud identity or network
-reachability is a Terraform crossing, declared before the milestone that
-needs it and bundled into one apply per layer (ADR-0016 §7 in the design
-seed). The ones that needed their own apply are counted in Status, below.
+Start with [management](management/) for the development pilot. Terraform creates the management GKE cluster, its network and controller identities, then installs Argo CD. [Management GitOps](https://github.com/platform-factory/platform-management) owns the downstream environment. No workload cluster belongs in these Terraform roots.
+
+The [keyless access guide](management/access/) covers GitHub Actions, the deployment service account and the separate image publisher. Verify the target and state bucket before applying.
+
+## Earlier single-cluster build
+
+The four layers, cycle scripts and setup instructions below belong to the original reference installation. Keep their state separate from management. Never use its teardown scripts against the management project.
 
 ## Why (the mental model)
 
