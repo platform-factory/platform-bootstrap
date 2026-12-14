@@ -31,7 +31,7 @@ def exercise(grants):
     roles = {
         "reviewer": "group:review@example.invalid",
         "publisher": account("pf-candidate"),
-        "node": account("node"),
+        "node": "serviceAccount:node@example-child.iam.gserviceaccount.com",
         "promoter": account("promote"),
         "outside": account("other"),
     }

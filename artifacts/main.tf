@@ -21,6 +21,15 @@ variable "reviewer_group" {
 }
 variable "promoter_email" { type = string }
 variable "node_emails" { type = set(string) }
+variable "candidate_access_review" {
+  description = "Protected effective-access readback, including inherited rights and group membership. Every node must be denied artifact downloads."
+  type = object({
+    repository     = string
+    node_download  = map(string)
+    receipt_digest = string
+  })
+  nullable = false
+}
 variable "publishers" {
   type = map(object({
     owner_id     = string
@@ -66,6 +75,15 @@ resource "google_artifact_registry_repository" "images" {
   docker_config { immutable_tags = true }
   lifecycle {
     prevent_destroy = true
+    precondition {
+      condition = (
+        var.candidate_access_review.repository == "projects/${var.project}/locations/us-central1/repositories/pf-candidates" &&
+        can(regex("^sha256:[0-9a-f]{64}$", var.candidate_access_review.receipt_digest)) &&
+        toset(keys(var.candidate_access_review.node_download)) == var.node_emails &&
+        alltrue([for access in values(var.candidate_access_review.node_download) : access == "denied"])
+      )
+      error_message = "Require reviewed denial of candidate downloads for every node. Project, folder, organization or group grants override repository isolation."
+    }
     precondition {
       condition = (
         length(var.node_emails) > 0 &&

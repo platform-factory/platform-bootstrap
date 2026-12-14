@@ -3,8 +3,13 @@ mock_provider "google" {}
 variables {
   project        = "example-platform"
   reviewer_group = "review@example.invalid"
-  node_emails    = ["node@example-platform.iam.gserviceaccount.com"]
+  node_emails    = ["node@example-child.iam.gserviceaccount.com"]
   promoter_email = "promote@example-platform.iam.gserviceaccount.com"
+  candidate_access_review = {
+    repository     = "projects/example-platform/locations/us-central1/repositories/pf-candidates"
+    node_download  = { "node@example-child.iam.gserviceaccount.com" = "denied" }
+    receipt_digest = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
   publishers = {
     "10001" = { owner_id = "123", workflow_sha = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }
   }
@@ -27,7 +32,37 @@ run "split_registry" {
 
 run "refuse_node_publisher" {
   command = plan
-  variables { node_emails = ["pf-candidate@example-platform.iam.gserviceaccount.com"] }
+  variables {
+    node_emails = ["pf-candidate@example-platform.iam.gserviceaccount.com"]
+    candidate_access_review = {
+      repository     = "projects/example-platform/locations/us-central1/repositories/pf-candidates"
+      node_download  = { "pf-candidate@example-platform.iam.gserviceaccount.com" = "denied" }
+      receipt_digest = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  }
+  expect_failures = [google_artifact_registry_repository.images]
+}
+run "refuse_inherited_node_access" {
+  command = plan
+  variables {
+    candidate_access_review = {
+      repository     = "projects/example-platform/locations/us-central1/repositories/pf-candidates"
+      node_download  = { "node@example-child.iam.gserviceaccount.com" = "allowed" }
+      receipt_digest = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  }
+  expect_failures = [google_artifact_registry_repository.images]
+}
+run "refuse_missing_node_readback" {
+  command = plan
+  variables {
+    node_emails = ["node@example-child.iam.gserviceaccount.com", "second@example-child.iam.gserviceaccount.com"]
+  }
+  expect_failures = [google_artifact_registry_repository.images]
+}
+run "refuse_other_project_readback" {
+  command = plan
+  variables { project = "different-project" }
   expect_failures = [google_artifact_registry_repository.images]
 }
 run "refuse_floating_pin" {

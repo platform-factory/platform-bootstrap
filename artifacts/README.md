@@ -21,6 +21,51 @@ repository and its node grants intact until signed current and rollback releases
 are available, deployment checks run independently and the transition is approved.
 This root grants no rights over the evidence archive or signing service.
 
+## Prevent inherited candidate reads
+
+The [foundation node grant](../layers/0-foundation/iam.tf) and
+[management node grant](../management/core/main.tf) both give their nodes
+`roles/artifactregistry.reader` across their project. The management planner
+also grants child nodes a project reader in `platform-management/apps/files/plan.py`.
+Repository IAM alone cannot undo these grants.
+
+1. Inventory every management and workload node identity. Choose an artifact
+   project where those identities have no inherited candidate download rights.
+   Inspect project, folder, organization, custom role and group grants. For
+   an uncreated repository, review inherited access at the proposed scope.
+2. Supply `candidate_access_review` from a protected, independently reviewed
+   access report. Set `repository` to the full candidate resource name, map
+   every node email in `node_download` to the evaluated outcome, and put the
+   report's SHA-256 reference in `receipt_digest`. The plan requires an exact
+   node set, the correct project and a `denied` result for every node.
+   [The mock variables](tests/isolated.tftest.hcl) show the shape. The root
+   validates supplied fields. Use [access.py](access.py) in the protected
+   installer to authenticate the report and generate the input immediately
+   before each transition. Terraform alone cannot authenticate supplied values.
+3. Grant nodes `roles/artifactregistry.reader` on **pf-approved** and on any
+   specific preview or platform repositories they still need. Keep the live
+   preview available. For a shared project with a broad node reader, separately
+   approve and test the replacement repository grants first, then remove the
+   overlapping grant at its source and recheck effective access. A change to a
+   repository policy cannot narrow that grant. This root leaves it unchanged.
+4. Before routing builds, repeat the readback using the actual repositories.
+   Require a successful reviewer pull from **pf-candidates**, a denied pull
+   there as each node and a successful **pf-approved** pull as each intended
+   node. Check unrelated principals and retained current and rollback images.
+   Stop migration if any required result is missing.
+
+The access reviewer signs canonical JSON with purpose
+`candidate-effective-download/v1`, the full `repository`, the `node_download`
+map and UTC `observedAt` and `expiresAt` timestamps. Supply the signed
+`body` and Base64 `signature` in one file. The reviewer public key and
+node inventory come from separate protected configuration. The utility
+requires Python 3.11 or later with cryptography 46.0.7. It makes no IAM calls.
+Inspect the [signed test](test_access.py) for the exact record format.
+
+```sh
+python3 -I -B access.py "$RECEIPT" "$PUBLIC_KEY" "$PROJECT" "${NODE_EMAILS[@]}"
+```
+
 ## Exercise locally
 
 Use a scratch checkout and a trusted Terraform binary. Backend-disabled initialization
