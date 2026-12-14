@@ -96,15 +96,16 @@ print("Management workflow source preflight validated")
 guard = job["steps"][1]
 assert guard["name"].startswith("Recheck the installation")
 import hashlib
+import time
 expected = {
     "GITHUB_REPOSITORY_OWNER_ID":"145", "GITHUB_REPOSITORY_ID":"420",
     "TF_VAR_project_id":"acme-mgmt", "TF_VAR_state_bucket":"acme-mgmt-state",
     "DEPLOYER":"pf-deployer@acme-mgmt.iam.gserviceaccount.com", "PROVIDER":"provider-id",
     "TF_VAR_management_revision":"a"*40, "TF_VAR_auto_sync":"false",
-    "COMPONENT":"gitops", "APPLY":"true",
+    "COMPONENT":"gitops", "APPLY":"true", "EXPIRES":str(int(time.time())+600),
 }
 target = hashlib.sha256("".join(v+"\n" for v in expected.values()).encode()).hexdigest()
-env = dict(expected, PATH=os.environ["PATH"], GITHUB_REF="refs/heads/main", PRIVATE_REPO="true",
+env = dict(expected, PATH=os.environ["PATH"], GITHUB_REF="refs/heads/main", PRIVATE_REPO="true", GITHUB_RUN_ATTEMPT="1",
            GITHUB_SHA="b"*40, EXPECTED_HEAD="b"*40, REQUEST_ID="c"*32, EXPECTED_TARGET=target)
 for delta in [{}, *[{name:"changed"} for name in env if name!="PATH"]]:
     proc = subprocess.run(["bash","-c", guard["run"]], env={**env,**delta},capture_output=True)

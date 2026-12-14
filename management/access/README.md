@@ -111,5 +111,7 @@ For the pilot, the management project ends in `-mgmt` and hosts the `workloads` 
 Run a preview, review the result, then run the same dispatch with `apply=true` to grant access. The check derives the node identity from the management project and verifies the actual controller record through the management cluster DNS endpoint. Repeated runs leave the same binding in place. Remove the grant separately when retiring an environment. For staging use `component=staging-pull`. The workflow derives a distinct staging account and refuses a development identity in that path.
 
 ```sh
-gh workflow run management.yml -R "$TF_VAR_github_owner/platform-bootstrap" --ref main -f component=dev-pull -f apply=false
+# From the installation readiness guide checkout with a staged bundle
+./pf plan --component dev-pull
+./pf install --live --component dev-pull --approve "$REVIEWED_DIGEST"
 ```
