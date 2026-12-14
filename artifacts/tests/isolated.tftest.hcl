@@ -11,7 +11,7 @@ variables {
     receipt_digest = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
   }
   publishers = {
-    "10001" = { owner_id = "123", workflow_sha = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }
+    "10001" = { owner = "example-enterprise", owner_id = "123", workflow_sha = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }
   }
 }
 
@@ -24,7 +24,7 @@ run "split_registry" {
       strcontains(google_artifact_registry_repository_iam_policy.images["pf-candidates"].policy_data, "group:review@example.invalid") &&
       strcontains(google_artifact_registry_repository_iam_policy.images["pf-approved"].policy_data, "node@") &&
       !strcontains(google_artifact_registry_repository_iam_policy.images["pf-approved"].policy_data, "pf-candidate@") &&
-      google_iam_workload_identity_pool_provider.publish["10001"].attribute_condition == "assertion.repository_owner_id=='123'&&assertion.repository_id=='10001'&&assertion.ref=='refs/heads/main'&&assertion.event_name=='push'&&assertion.job_workflow_ref=='platform-factory/platform-workflows/.github/workflows/publish.yml@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'"
+      google_iam_workload_identity_pool_provider.publish["10001"].attribute_condition == "assertion.repository_owner=='example-enterprise'&&assertion.repository_owner_id=='123'&&assertion.repository_id=='10001'&&assertion.ref=='refs/heads/main'&&assertion.event_name=='push'&&assertion.job_workflow_sha=='bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'&&assertion.job_workflow_ref=='example-enterprise/platform-workflows/.github/workflows/publish.yml@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'"
     )
     error_message = "Candidate import, promotion and approved image reads must stay separate."
   }
@@ -67,6 +67,18 @@ run "refuse_other_project_readback" {
 }
 run "refuse_floating_pin" {
   command = plan
-  variables { publishers = { "10001" = { owner_id = "123", workflow_sha = "main" } } }
+  variables { publishers = { "10001" = { owner = "example-enterprise", owner_id = "123", workflow_sha = "main" } } }
+  expect_failures = [var.publishers]
+}
+
+run "refuse_untrusted_workflow_owner" {
+  command = plan
+  variables { publishers = { "10001" = { owner = "other/site", owner_id = "123", workflow_sha = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" } } }
+  expect_failures = [var.publishers]
+}
+
+run "refuse_zero_sha" {
+  command = plan
+  variables { publishers = { "10001" = { owner = "example-enterprise", owner_id = "123", workflow_sha = "0000000000000000000000000000000000000000" } } }
   expect_failures = [var.publishers]
 }

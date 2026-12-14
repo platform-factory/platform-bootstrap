@@ -32,6 +32,7 @@ variable "candidate_access_review" {
 }
 variable "publishers" {
   type = map(object({
+    owner        = string
     owner_id     = string
     workflow_sha = string
   }))
@@ -39,9 +40,13 @@ variable "publishers" {
   validation {
     condition = alltrue([for repo, row in var.publishers :
       can(regex("^[1-9][0-9]{0,18}$", repo)) &&
+      can(regex("^[a-z][a-z0-9]*(-[a-z0-9]+)*$", row.owner)) &&
+      try(length(row.owner) <= 39, false) &&
       can(regex("^[1-9][0-9]{0,18}$", row.owner_id)) &&
-    can(regex("^[a-f0-9]{40}$", row.workflow_sha))])
-    error_message = "Require immutable owner ID, repository ID and reviewed workflow SHA."
+      can(regex("^[a-f0-9]{40}$", row.workflow_sha)) &&
+      row.workflow_sha != "0000000000000000000000000000000000000000"
+    ])
+    error_message = "Require the adopter login, immutable owner and repository IDs, and a reviewed workflow SHA."
   }
 }
 
@@ -129,11 +134,13 @@ resource "google_iam_workload_identity_pool_provider" "publish" {
     "attribute.repository_id" = "assertion.repository_id"
   }
   attribute_condition = join("&&", [
+    "assertion.repository_owner=='${each.value.owner}'",
     "assertion.repository_owner_id=='${each.value.owner_id}'",
     "assertion.repository_id=='${each.key}'",
     "assertion.ref=='refs/heads/main'",
     "assertion.event_name=='push'",
-    "assertion.job_workflow_ref=='platform-factory/platform-workflows/.github/workflows/publish.yml@${each.value.workflow_sha}'",
+    "assertion.job_workflow_sha=='${each.value.workflow_sha}'",
+    "assertion.job_workflow_ref=='${each.value.owner}/platform-workflows/.github/workflows/publish.yml@${each.value.workflow_sha}'",
   ])
   oidc { issuer_uri = "https://token.actions.githubusercontent.com" }
 }

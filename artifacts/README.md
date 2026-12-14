@@ -81,7 +81,11 @@ python3 -B -m unittest discover -s .
 ## Cut over one publisher
 
 Read the synthetic variables in [the tests](tests/isolated.tftest.hcl). Add only reviewed
-numeric repository and organization IDs with the exact central workflow SHA. Each
+numeric repository IDs. For each, supply the independently observed adopter login
+(`owner`), numeric organization ID (`owner_id`) and approved full central
+commit (`workflow_sha`). Verify the caller’s numeric owner, repository ID and named
+owner against GitHub before reviewing this plan. The provider requires both the
+adopter-specific `job_workflow_ref` and the matching `job_workflow_sha`. Each
 repository receives its own pool and one provider. The provider accepts only a main
 push through that workflow. Historical source rebuilds need a separate restricted
 trigger. Do not widen this condition to accept dispatch or pull requests.
@@ -90,11 +94,13 @@ trigger. Do not widen this condition to accept dispatch or pull requests.
    Use the legacy management access checker for the existing preview. Confirm a single
    provider per new pool and check for leaked inherited rights before cutover.
 2. Render the proposed pair with
-   `python3 cutover.py OWNER_ID REPOSITORY_ID PREVIOUS_WORKFLOW_AT_SHA NEXT_WORKFLOW_AT_SHA`.
+   `python3 cutover.py OWNER_ID REPOSITORY_ID PREVIOUS_WORKFLOW_AT_SHA NEXT_WORKFLOW_AT_SHA --adopter LOGIN`.
+   Both workflow paths must belong to this login. Only the original preview organization
+   can use its legacy Hello World workflow. Adopters use two managed publisher pins.
    Verify its exact caller pin and condition against both independently read values
    with `--readback pair.json`. The file contains `repositoryId`, `uses` and `condition`.
 3. Pause publication while switching the approved provider and caller. Do not permit
-   both revisions together. Require a successful independent readback, rejected wrong
+   both revisions together. Set the protected `PF_WORKFLOW_SHA` to match the new pin. Require a successful independent readback, rejected wrong
    workflow, registered test publication and independent evidence import before resuming.
 4. On failure, pause again, restore the old pair shown under `reverse`, repeat the
    checks in reverse and retain all prior signed release, rollback and audit records.
