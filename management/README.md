@@ -34,6 +34,10 @@ Set `HELM=/path/to/helm` or `PYTHON=/path/to/python3` to select specific executa
 
 ## Initialise and apply
 
+**For a hosted installation with empty state**, follow [Fresh hosted apply](#fresh-hosted-apply) before running a full plan. The helper expects `<prefix>-mgmt` for the project and `<prefix>-mgmt-state` for the bucket. Verify federation, apply `core-identities`, have the administrator verify and grant access, then apply `core` and `gitops` in order.
+
+The commands below show full Terraform runs on a trusted runner with those grants in place.
+
 From the repository root, supply `TF_VAR_project_id` and `TF_VAR_state_bucket` as environment variables on the trusted runner. Set `TF_VAR_region` and `TF_VAR_zone` together when overriding `us-central1` and `us-central1-a`. The cluster defaults to `pf-management`. Always use the default Terraform workspace.
 
 ```sh
