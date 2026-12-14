@@ -2,10 +2,6 @@ name: Verify registry handoff
 on:
   pull_request:
     branches: [main]
-    paths:
-      - 'management/access/**'
-      - '.github/workflows/management.yml'
-      - '.github/workflows/verify-registry.yml'
 permissions:
   contents: read
 jobs:
