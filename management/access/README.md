@@ -55,7 +55,9 @@ The management identity check obtains a temporary credential and verifies that
 it can list state objects without running Terraform. Inspect its summary on GitHub.
 
 ```sh
-gh workflow run management.yml -R "$TF_VAR_github_owner/platform-bootstrap" --ref main -f component=identity -f apply=false
+# From the installation readiness guide checkout, after staging the local bundle
+./pf plan --component identity
+./pf install --live --component identity --approve "$REVIEWED_DIGEST"
 gh run list -R "$TF_VAR_github_owner/platform-bootstrap" --workflow management.yml --branch main --limit 5
 ```
 

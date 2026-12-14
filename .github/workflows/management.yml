@@ -1,7 +1,20 @@
 name: Management foundation
+run-name: Management ${{ inputs.component }} ${{ inputs.request_id }}
 on:
   workflow_dispatch:
     inputs:
+      request_id:
+        description: Unique installation request (32 lowercase hex digits)
+        type: string
+        required: true
+      expected_head:
+        description: Reviewed protected main commit
+        type: string
+        required: true
+      expected_target:
+        description: SHA-256 of the reviewed deployment inputs
+        type: string
+        required: true
       component:
         type: choice
         description: Management component
@@ -50,6 +63,22 @@ jobs:
             exit 1
           fi
           printf 'TF_VAR_github_owner=%s\n' "$owner" >> "$GITHUB_ENV"
+      - name: Recheck the installation target before requesting cloud credentials
+        env:
+          EXPECTED_HEAD: ${{ inputs.expected_head }}
+          EXPECTED_TARGET: ${{ inputs.expected_target }}
+          REQUEST_ID: ${{ inputs.request_id }}
+          PROVIDER: ${{ vars.GCP_PROVIDER }}
+          PRIVATE_REPO: ${{ github.event.repository.private }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == refs/heads/main && "$PRIVATE_REPO" == true ]] || exit 1
+          [[ "$REQUEST_ID" =~ ^[a-f0-9]{32}$ && "$EXPECTED_HEAD" == "$GITHUB_SHA" ]] || exit 1
+          [[ "$TF_VAR_auto_sync" == false && "$EXPECTED_TARGET" =~ ^[a-f0-9]{64}$ ]] || exit 1
+          target=$(printf '%s\n' "$GITHUB_REPOSITORY_OWNER_ID" "$GITHUB_REPOSITORY_ID" \
+            "$TF_VAR_project_id" "$TF_VAR_state_bucket" "$DEPLOYER" "$PROVIDER" \
+            "$TF_VAR_management_revision" "$TF_VAR_auto_sync" "$COMPONENT" "$APPLY" | sha256sum | cut -d' ' -f1)
+          [[ "$target" == "$EXPECTED_TARGET" ]] || exit 1
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           persist-credentials: false

@@ -1,5 +1,7 @@
 # Bootstrap a management cluster
 
+For the installation readiness candidate use the administrator `pf` command from the sibling [installation guide](../../platform-factory/installer/README.md). It supplies a request ID, reviewed branch commit and target digest for each dispatch. The workflow rechecks these before requesting a Google token. This candidate requires private main, pinned sources and manual sync. The local CLI prepares a plan and observes the hosted run. Terraform applies run only on the hosted worker.
+
 [See the project layout](https://github.com/platform-factory/platform-factory/blob/main/docs/diagrams/management.md) before choosing a state bucket. Development and staging each have a separate environment request. Both use this management foundation.
 
 This is the management foundation for [ADR-0026](https://github.com/platform-factory/platform-factory/blob/main/docs/adr/0026-management-and-domain-boundaries.md). Two Terraform roots create the management cluster and its GitOps installation. The [management repository](https://github.com/platform-factory/platform-management) owns downstream infrastructure. Keep the historical `layers/` states and `scripts/cycle.sh` separate.
