@@ -10,7 +10,7 @@ jobs:
   security:
     name: Security mock plans and retirement
     runs-on: ubuntu-24.04
-    timeout-minutes: 6
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -28,3 +28,18 @@ jobs:
           terraform validate
           terraform test
           python3 -B -m unittest discover -s tests -v
+      - name: Install management test tools and verify Helm
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/management-tools"
+          "$RUNNER_TEMP/management-tools/bin/python" -m pip install --only-binary=:all: 'PyYAML==6.0.3'
+          curl -fsSL --retry 3 https://get.helm.sh/helm-v3.19.4-linux-amd64.tar.gz -o "$RUNNER_TEMP/helm.tgz"
+          echo "759c656fbd9c11e6a47784ecbeac6ad1eb16a9e76d202e51163ab78504848862  $RUNNER_TEMP/helm.tgz" | sha256sum -c -
+          tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/helm.tgz" linux-amd64/helm
+      - name: Test management mock plans, root chart and dispatch guards
+        run: |
+          set -euo pipefail
+          for root in management/core management/gitops; do
+            terraform -chdir="$root" init -backend=false -input=false -lockfile=readonly
+          done
+          PYTHON="$RUNNER_TEMP/management-tools/bin/python" HELM="$RUNNER_TEMP/linux-amd64/helm" bash management/check.sh
