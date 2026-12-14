@@ -17,7 +17,7 @@ The prototype defaults to one zonal `e2-standard-2` node, autoscaling to two. Th
 - A dedicated management project with Compute Engine, Kubernetes Engine, Artifact Registry, Cloud Resource Manager, IAM, IAM Credentials, Logging and Monitoring APIs enabled.
 - An independently accessible, versioned GCS bucket for both roots. Restrict access to the worker and designated recovery operators. Avoid the old reference project and its state bucket.
 - A dedicated deployment service account with short-lived credentials. Use the same credential source for Terraform's GCS backend and Google provider. The worker needs access to the state objects, network and GKE resources, remote registries, service accounts and their identity bindings. Restrict its project IAM grants to the two node roles in `core/main.tf`. Helm needs Kubernetes administration on the management cluster and access to its [GKE DNS endpoint](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/latest/network-isolation).
-- GitHub and image access from the cluster, and Helm chart access from the Terraform runner. The management root reads the public `platform-factory/platform-management` repository. Review its `apps` directory and protect the branch before enabling automatic sync. Treat changes to that path as administrative.
+- GitHub and image access from the cluster, and Helm chart access from the Terraform runner. Maintain `platform-bootstrap` and `platform-management` in the same adopter organization on GitHub.com. Review the `apps` directory and protect management changes as administrative operations.
 - The deployment process must independently protect the parent project, backend and administrative credentials. Do not give the cluster access to its own Terraform state.
 
 ## Verify offline
@@ -30,9 +30,23 @@ terraform -chdir=management/gitops init -backend=false -lockfile=readonly
 bash management/check.sh
 ```
 
-Set `HELM=/path/to/helm` or `PYTHON=/path/to/python3` to select specific executables. These tests cover the proposed configuration, including a mismatched state rejection, and render both seed modes. They cannot demonstrate cloud authorisation, controller convergence or DNS connectivity.
+Set `HELM=/path/to/helm` or `PYTHON=/path/to/python3` to select specific executables. The tests cover state mismatch, both seed modes, source validation and the workflow preflight. No test establishes Git access, cloud authorisation, controller convergence or DNS connectivity.
+
+## Select the management source
+
+| Input | Trusted Terraform runner | Management foundation workflow |
+|---|---|---|
+| Adopter organization | `TF_VAR_github_owner` | GitHub supplies `github.repository_owner` from the bootstrap repository |
+| Reviewed management commit | `TF_VAR_management_revision` | Repository variable `MANAGEMENT_REVISION` |
+| Automatic reconciliation | `TF_VAR_auto_sync` defaults to `false` | Repository variable `MANAGEMENT_AUTO_SYNC` defaults to `false` |
+
+The chart builds `https://github.com/<owner>/platform-management.git` and pins `apps` to the specified 40-character lowercase commit SHA. The chart passes the same organization as `gitOwner` to the management apps. Use a lowercase name of 1–39 ASCII characters starting with a letter, with digits and single internal hyphens allowed. The workflow normalizes its GitHub owner to lowercase. The organization and commit are required. The upstream organization, branch names, URLs in the owner field and the all-zero revision are refused. Verify the numeric repository identity and commit against an independently approved record before supplying these values. A format check alone cannot verify ownership or the existence of a commit.
+
+For private repositories, provision scoped read access for Argo CD separately and confirm a fresh read of that exact commit before enabling sync. This root supplies no Git credential. Keep private credentials outside chart values, Git and Terraform state. Verify the workload cluster's separate fleet source before enabling the installer.
 
 ## Initialise and apply
+
+For fresh hosted installations, follow [Fresh hosted apply](#fresh-hosted-apply) first. The commands below assume the required grants already exist.
 
 From the repository root, supply `TF_VAR_project_id` and `TF_VAR_state_bucket` as environment variables on the trusted runner. Set `TF_VAR_region` and `TF_VAR_zone` together when overriding `us-central1` and `us-central1-a`. The cluster defaults to `pf-management`. Always use the default Terraform workspace.
 
@@ -48,12 +62,14 @@ terraform -chdir=management/core output
 Validate the project, cluster, endpoint and service account outputs. Confirm all changes in each plan before applying. The [namespaced Config Connector identity](https://docs.cloud.google.com/config-connector/docs/how-to/install-manually) uses `cnrm-system/cnrm-controller-manager-environments`. The installer uses `environments/child-installer`. Both bindings wait for the cluster workload pool. The independent administrator controls downstream privileges for `kcc_email` and `installer_email`. No service account keys are required.
 
 ```sh
+: "${TF_VAR_github_owner:?supply the approved GitHub organization}"
+: "${TF_VAR_management_revision:?supply the reviewed platform-management commit}"
 terraform -chdir=management/gitops init -reconfigure -lockfile=readonly -backend-config="bucket=$TF_VAR_state_bucket"
 terraform -chdir=management/gitops plan -out=tfplan
 terraform -chdir=management/gitops apply tfplan
 ```
 
-The GitOps root checks the core project and controller IDs, connects through DNS and uses an ephemeral Google credential to avoid recording its access token in Terraform state. It installs Argo CD before registering its first Application. The Application follows `apps` on `main` with automatic sync and self-healing enabled by default. Pruning is disabled. Argo CD's built-in administrator is disabled. Verify the Application, repository revision and controller readiness using your authorised cluster context. A successful Helm release only confirms seed installation.
+The GitOps root checks the core project and controller IDs, connects through DNS and uses an ephemeral Google credential to avoid recording its access token in Terraform state. It installs Argo CD before registering its first Application. Pruning and Argo CD's built-in administrator are disabled. Verify the Application, repository access, revision and controller readiness using your authorised cluster context. A successful Helm release only confirms seed installation. To opt in, review a second plan with automatic sync explicitly set to `true`. This enables reconciliation and self-healing of the pinned revision. To change commits, review and update the management pin through this same process.
 
 ## Recovery
 

@@ -26,11 +26,30 @@ jobs:
     env:
       TF_VAR_project_id: ${{ vars.GCP_PROJECT }}
       TF_VAR_state_bucket: ${{ vars.GCP_STATE_BUCKET }}
+      TF_VAR_management_revision: ${{ vars.MANAGEMENT_REVISION }}
+      TF_VAR_auto_sync: ${{ vars.MANAGEMENT_AUTO_SYNC || 'false' }}
       TF_IN_AUTOMATION: 'true'
       DEPLOYER: ${{ vars.GCP_DEPLOYER }}
       COMPONENT: ${{ inputs.component }}
       APPLY: ${{ inputs.apply }}
     steps:
+      - name: Check the management source before authentication
+        if: inputs.component == 'gitops'
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          owner=$(printf %s "$OWNER" | tr '[:upper:]' '[:lower:]')
+          if [[ ! $owner =~ ^[a-z]([a-z0-9-]{0,37}[a-z0-9])?$ ||
+                $owner == *--* || $owner == platform-factory ||
+                ! $TF_VAR_management_revision =~ ^[0-9a-f]{40}$ ||
+                $TF_VAR_management_revision =~ ^0{40}$ ||
+                ! $TF_VAR_auto_sync =~ ^(true|false)$ ]]; then
+            echo 'GitOps requires an adopter organization, full MANAGEMENT_REVISION and boolean MANAGEMENT_AUTO_SYNC.' >&2
+            exit 1
+          fi
+          printf 'TF_VAR_github_owner=%s\n' "$owner" >> "$GITHUB_ENV"
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           persist-credentials: false

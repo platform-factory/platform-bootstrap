@@ -23,12 +23,17 @@ Run from the repository root with Bash, jq and an authenticated gcloud CLI with
 read access to project metadata, the pools, providers, service accounts, key
 metadata and their IAM policies. Set the two project variables from the caller
 settings and `WORKFLOW_SHA` from the reviewed 40-character `uses:` pin in
-Hello World. Keep identifiers and diagnostic output local.
+your copy of Hello World. Use the same GitHub organization as the [management
+source](../README.md#select-the-management-source). Keep identifiers and diagnostic output local.
+The publish check here covers the legacy Hello World workflow only. For the
+managed build migration use the [registry handoff](../../artifacts/README.md).
 
 ```sh
-OWNER_ID=$(gh api orgs/platform-factory --jq .id)
-BOOTSTRAP_ID=$(gh api repos/platform-factory/platform-bootstrap --jq .id)
-HELLO_ID=$(gh api repos/platform-factory/hello-world --jq .id)
+: "${TF_VAR_github_owner:?supply the reviewed GitHub organization}"
+export TF_VAR_github_owner
+OWNER_ID=$(gh api "orgs/$TF_VAR_github_owner" --jq .id)
+BOOTSTRAP_ID=$(gh api "repos/$TF_VAR_github_owner/platform-bootstrap" --jq .id)
+HELLO_ID=$(gh api "repos/$TF_VAR_github_owner/hello-world" --jq .id)
 bash management/access/check.sh bootstrap "$GCP_PROJECT" "$OWNER_ID" "$BOOTSTRAP_ID"
 bash management/access/check.sh publish "$GCP_IMAGE_PROJECT" "$OWNER_ID" "$HELLO_ID" "$WORKFLOW_SHA"
 ```
@@ -50,8 +55,8 @@ The management identity check obtains a temporary credential and verifies that
 it can list state objects without running Terraform. Inspect its summary on GitHub.
 
 ```sh
-gh workflow run management.yml -R platform-factory/platform-bootstrap --ref main -f component=identity -f apply=false
-gh run list -R platform-factory/platform-bootstrap --workflow management.yml --branch main --limit 5
+gh workflow run management.yml -R "$TF_VAR_github_owner/platform-bootstrap" --ref main -f component=identity -f apply=false
+gh run list -R "$TF_VAR_github_owner/platform-bootstrap" --workflow management.yml --branch main --limit 5
 ```
 
 For publishing, merge a reviewed application change or [rerun](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)
@@ -61,8 +66,8 @@ cannot publish. When upgrading the reusable workflow, coordinate its pin with
 the provider's `job_workflow_ref` condition.
 
 ```sh
-gh run list -R platform-factory/hello-world --branch main --event push --limit 5
-gh run rerun "$PUBLISH_RUN_ID" -R platform-factory/hello-world
+gh run list -R "$TF_VAR_github_owner/hello-world" --branch main --event push --limit 5
+gh run rerun "$PUBLISH_RUN_ID" -R "$TF_VAR_github_owner/hello-world"
 ```
 
 ## Local recovery and revocation
@@ -104,5 +109,5 @@ For the pilot, the management project ends in `-mgmt` and hosts the `workloads` 
 Run a preview, review the result, then run the same dispatch with `apply=true` to grant access. The check derives the node identity from the management project and verifies the actual controller record through the management cluster DNS endpoint. Repeated runs leave the same binding in place. Remove the grant separately when retiring an environment. For staging use `component=staging-pull`. The workflow derives a distinct staging account and refuses a development identity in that path.
 
 ```sh
-gh workflow run management.yml -R platform-factory/platform-bootstrap --ref main -f component=dev-pull -f apply=false
+gh workflow run management.yml -R "$TF_VAR_github_owner/platform-bootstrap" --ref main -f component=dev-pull -f apply=false
 ```

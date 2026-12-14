@@ -8,6 +8,11 @@ provider=${1:-}
 project=${2:-}
 owner=${3:-}
 repo=${4:-}
+org=${TF_VAR_github_owner:-}
+export LC_ALL=C
+[[ $org =~ ^[a-z]([a-z0-9-]{0,37}[a-z0-9])?$ &&
+   $org != *--* && $org != platform-factory ]] ||
+  fail 'set TF_VAR_github_owner to a lowercase adopter organization beginning with a letter'
 [[ $project =~ ^[a-z][a-z0-9-]{4,28}[a-z0-9]$ ]] || usage
 [[ $owner =~ ^[0-9]+$ && $repo =~ ^[0-9]+$ ]] || usage
 case $provider in
@@ -17,7 +22,7 @@ case $provider in
     account=pf-deployer
     event=workflow_dispatch
     claim=workflow_ref
-    workflow=platform-factory/platform-bootstrap/.github/workflows/management.yml@refs/heads/main
+    workflow=$org/platform-bootstrap/.github/workflows/management.yml@refs/heads/main
     ;;
   publish)
     [[ $# == 5 && ${5:-} =~ ^[0-9a-f]{40}$ ]] || usage
@@ -25,7 +30,7 @@ case $provider in
     account=pf-image-publisher
     event=push
     claim=job_workflow_ref
-    workflow=platform-factory/platform-workflows/.github/workflows/publish-hello-world.yml@$5
+    workflow=$org/platform-workflows/.github/workflows/publish-hello-world.yml@$5
     ;;
   *) usage ;;
 esac
