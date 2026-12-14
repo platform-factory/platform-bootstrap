@@ -66,3 +66,18 @@ Use **Management foundation** on `main`. The default `identity` check obtains a 
 Set repository variables `GCP_PROJECT`, `GCP_STATE_BUCKET` (the project ID followed by `-state`), `GCP_DEPLOYER` (the `pf-deployer` service account) and `GCP_PROVIDER` (the full provider resource name using the project number). The identity administrator configures [GitHub federation](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines) outside Terraform. Restrict the provider to the numeric organisation and repository IDs, the exact management workflow on main, and manual dispatch. Bind the repository ID principal set to the service account through `roles/iam.workloadIdentityUser`. Keep this pool dedicated to the deployment trust. Protect workflow edits and main merges as privileged operations.
 
 Scope state access to the dedicated bucket. Management needs network, GKE and image management in its project, creation and administration of the three management identities, and permission to bind only the node service account and image reader roles. Keep downstream project creation and billing authority with the independently administered management controller. The CI path requires no service account JSON key or user refresh token. A local operator using impersonation still needs a valid personal session.
+
+### Fresh hosted apply
+
+For an empty state, first plan and apply **core-identities** in Management foundation. This targets only the three Terraform-owned service accounts. The workstation never applies Terraform. Wait for federation and IAM propagation before retrying a failed identity check.
+
+A trusted identity administrator with read access to the protected state bucket checks all three account IDs against their Terraform records. Run from a trusted checkout with shell tracing disabled.
+
+```sh
+bash management/access/bind-deployer.sh "$GCP_PROJECT" check
+# Review the missing bindings, then grant them only on these accounts.
+bash management/access/bind-deployer.sh "$GCP_PROJECT" apply
+bash management/access/bind-deployer.sh "$GCP_PROJECT" check
+```
+
+The check returns nonzero for missing grants or an identity mismatch. The deployer needs permission to attach the management node account and to manage the two controller identity bindings. Project-level conditions based on account email alone failed the first GKE create in rehearsal. Keep this operation outside the CI identity. Always follow the targeted step with a full **core** plan and apply, then **gitops**. Use a full plan on routine runs. The project, federation, state bucket, controller authority and image registry remain separate administrator prerequisites.

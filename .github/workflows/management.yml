@@ -5,7 +5,7 @@ on:
       component:
         type: choice
         description: Management component
-        options: [identity, core, gitops, dev-pull, staging-pull]
+        options: [identity, core-identities, core, gitops, dev-pull, staging-pull]
         default: identity
         required: true
       apply:
@@ -60,19 +60,27 @@ jobs:
           ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: bash management/access/dev-pull.sh
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
-        if: inputs.component == 'core' || inputs.component == 'gitops'
+        if: inputs.component == 'core-identities' || inputs.component == 'core' || inputs.component == 'gitops'
         with:
           terraform_version: 1.15.8
           terraform_wrapper: false
       - name: Plan or apply a management component
-        if: inputs.component == 'core' || inputs.component == 'gitops'
+        if: inputs.component == 'core-identities' || inputs.component == 'core' || inputs.component == 'gitops'
         run: |
           set -euo pipefail
-          case "$COMPONENT" in core|gitops) ;; *) exit 2 ;; esac
+          targets=()
+          case "$COMPONENT" in
+            core-identities)
+              COMPONENT=core
+              targets=(-target=google_service_account.nodes -target=google_service_account.controller)
+              ;;
+            core|gitops) ;;
+            *) exit 2 ;;
+          esac
           cd "management/$COMPONENT"
           terraform init -input=false -lockfile=readonly -backend-config="bucket=$TF_VAR_state_bucket"
           terraform validate
-          terraform plan -lock-timeout=1m -input=false -out="$RUNNER_TEMP/management.tfplan" > "$RUNNER_TEMP/plan.log"
+          terraform plan "${targets[@]}" -lock-timeout=1m -input=false -out="$RUNNER_TEMP/management.tfplan" > "$RUNNER_TEMP/plan.log"
           terraform show -json "$RUNNER_TEMP/management.tfplan" | jq -e '
             [.resource_changes[]? | select(.mode=="managed") | .change.actions[]] as $actions |
             ($actions | group_by(.) | map({action: .[0], count:length})), ($actions | index("delete") == null)'
