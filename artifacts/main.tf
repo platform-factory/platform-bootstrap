@@ -36,7 +36,8 @@ variable "publishers" {
     owner_id     = string
     workflow_sha = string
   }))
-  default = {}
+  default  = {}
+  nullable = false
   validation {
     condition = alltrue([for repo, row in var.publishers :
       can(regex("^[1-9][0-9]{0,18}$", repo)) &&
@@ -50,13 +51,47 @@ variable "publishers" {
   }
 }
 
+variable "signing" {
+  description = "Reviewed provider. Managed signing uses a versioned key reference and existing dedicated service account. Empty only before enrollment."
+  type        = map(string)
+  nullable    = false
+  default     = {}
+
+  validation {
+    condition = (
+      (length(var.publishers) == 0 && length(var.signing) == 0) ||
+      var.signing == tomap({ provider = "github-native" }) ||
+      try(
+        toset(keys(var.signing)) == toset(["provider", "signer_email", "key_ref"]) &&
+        can(regex("^[a-z][a-z0-9-]{4,28}[a-z0-9]@[a-z][a-z0-9-]{4,28}[a-z0-9]\\.iam\\.gserviceaccount\\.com$", var.signing.signer_email)) &&
+        var.signing.signer_email != local.publisher && var.signing.signer_email != var.promoter_email &&
+        !contains(var.node_emails, var.signing.signer_email) && var.signing.signer_email != var.reviewer_group &&
+        (
+          (var.signing.provider == "openbao" && can(regex("^openbao://[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$", var.signing.key_ref))) ||
+          (var.signing.provider == "gcp-kms" && try(regex(local.kms_pattern, var.signing.key_ref).project == var.project, false))
+        ),
+        false
+      )
+    )
+    error_message = "Select github-native alone or specify openbao or gcp-kms with a matching key_ref and an independent signer_email. Every publisher needs a provider."
+  }
+}
+
 locals {
-  publisher    = "pf-candidate@${var.project}.iam.gserviceaccount.com"
-  promoter     = "serviceAccount:${var.promoter_email}"
-  node_members = [for email in var.node_emails : "serviceAccount:${email}"]
+  publisher      = "pf-candidate@${var.project}.iam.gserviceaccount.com"
+  promoter       = "serviceAccount:${var.promoter_email}"
+  node_members   = [for email in var.node_emails : "serviceAccount:${email}"]
+  provider       = lookup(var.signing, "provider", "")
+  workflow       = local.provider == "github-native" ? "publish-native.yml" : "publish.yml"
+  signer         = lookup(var.signing, "signer_email", "")
+  key_ref        = lookup(var.signing, "key_ref", "")
+  kms_pattern    = "^gcpkms://(?P<key>projects/(?P<project>[a-z][a-z0-9-]{4,28}[a-z0-9])/locations/[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?/keyRings/[A-Za-z0-9_-]{1,63}/cryptoKeys/[A-Za-z0-9_-]{1,63})/versions/(?P<version>[1-9][0-9]*)$"
+  kms            = try(regex(local.kms_pattern, local.key_ref), null)
+  kms_key        = local.provider == "gcp-kms" && local.kms != null ? { selected = local.kms } : {}
+  signer_members = local.signer != "" ? ["serviceAccount:${local.signer}"] : []
   access = {
     pf-candidates = {
-      reader = [local.promoter, "group:${var.reviewer_group}"]
+      reader = concat([local.promoter, "group:${var.reviewer_group}"], local.signer_members)
       writer = ["serviceAccount:${local.publisher}"]
     }
     pf-approved = {
@@ -137,12 +172,53 @@ resource "google_iam_workload_identity_pool_provider" "publish" {
     "assertion.repository_owner=='${each.value.owner}'",
     "assertion.repository_owner_id=='${each.value.owner_id}'",
     "assertion.repository_id=='${each.key}'",
+    "assertion.repository_visibility=='private'",
+    "assertion.runner_environment=='github-hosted'",
     "assertion.ref=='refs/heads/main'",
     "assertion.event_name=='push'",
     "assertion.job_workflow_sha=='${each.value.workflow_sha}'",
-    "assertion.job_workflow_ref=='${each.value.owner}/platform-workflows/.github/workflows/publish.yml@${each.value.workflow_sha}'",
+    "assertion.job_workflow_ref=='${each.value.owner}/platform-workflows/.github/workflows/${local.workflow}@${each.value.workflow_sha}'",
   ])
   oidc { issuer_uri = "https://token.actions.githubusercontent.com" }
+}
+
+# KMS IAM applies at CryptoKey granularity. Validate the version that Cosign
+# must select before adding a grant. The signer also checks its trusted SPKI.
+data "google_kms_crypto_key_version" "signer" {
+  for_each   = local.kms_key
+  crypto_key = each.value.key
+  version    = tonumber(each.value.version)
+  lifecycle {
+    postcondition {
+      condition = (
+        self.name == "${each.value.key}/cryptoKeyVersions/${each.value.version}" &&
+        self.state == "ENABLED" && self.algorithm == "EC_SIGN_P256_SHA256"
+      )
+      error_message = "Select the exact enabled EC_SIGN_P256_SHA256 version of the existing signer key."
+    }
+  }
+}
+
+# Cosign reads the CryptoKey, the explicit version and its public key before
+# calling AsymmetricSign. No key creation, rotation, listing or decryption.
+resource "google_project_iam_custom_role" "signer" {
+  for_each = local.kms_key
+  project  = each.value.project
+  role_id  = "pfSigner_${substr(sha256(var.project), 0, 16)}"
+  title    = "Platform Factory signer for ${var.project}"
+  permissions = [
+    "cloudkms.cryptoKeys.get",
+    "cloudkms.cryptoKeyVersions.get",
+    "cloudkms.cryptoKeyVersions.viewPublicKey",
+    "cloudkms.cryptoKeyVersions.useToSign",
+  ]
+}
+
+resource "google_kms_crypto_key_iam_member" "signer" {
+  for_each      = local.kms_key
+  crypto_key_id = data.google_kms_crypto_key_version.signer[each.key].crypto_key
+  role          = google_project_iam_custom_role.signer[each.key].name
+  member        = "serviceAccount:${local.signer}"
 }
 
 resource "google_service_account_iam_member" "publisher" {
