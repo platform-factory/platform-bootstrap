@@ -19,6 +19,25 @@ run "management_only" {
 
   assert {
     condition = (
+      google_container_cluster.management.enable_shielded_nodes &&
+      google_container_cluster.management.remove_default_node_pool &&
+      google_container_cluster.management.initial_node_count == 1 &&
+      try(google_container_cluster.management.node_config[0].shielded_instance_config[0].enable_secure_boot, false) &&
+      try(google_container_cluster.management.node_config[0].shielded_instance_config[0].enable_integrity_monitoring, false)
+    )
+    error_message = "The temporary default pool must use Secure Boot and integrity monitoring from cluster creation."
+  }
+
+  assert {
+    condition = (
+      try(google_container_node_pool.management.node_config[0].shielded_instance_config[0].enable_secure_boot, false) &&
+      try(google_container_node_pool.management.node_config[0].shielded_instance_config[0].enable_integrity_monitoring, false)
+    )
+    error_message = "The management pool must keep Secure Boot and integrity monitoring enabled."
+  }
+
+  assert {
+    condition = (
       google_container_node_pool.management.initial_node_count == 1 &&
       google_container_node_pool.management.autoscaling[0].max_node_count == 2 &&
       google_container_node_pool.management.node_config[0].workload_metadata_config[0].mode == "GKE_METADATA" &&

@@ -16,10 +16,35 @@ variable "state_bucket" {
   }
 }
 
+variable "github_owner" {
+  type        = string
+  nullable    = false
+  description = "Reviewed GitHub.com organization that owns platform-management."
+  validation {
+    condition = (
+      can(regex("^[a-z]([a-z0-9-]{0,37}[a-z0-9])?$", var.github_owner)) &&
+      !strcontains(var.github_owner, "--") &&
+      var.github_owner != "platform-factory"
+    )
+    error_message = "Use a lowercase adopter organization name beginning with a letter. Upstream and URLs are not allowed."
+  }
+}
+
+variable "management_revision" {
+  type        = string
+  nullable    = false
+  description = "Independently reviewed commit of the adopter's platform-management repository."
+  validation {
+    condition     = can(regex("^[0-9a-f]{40}$", var.management_revision)) && !can(regex("^0{40}$", var.management_revision))
+    error_message = "Supply the full 40-character lowercase commit SHA for platform-management."
+  }
+}
+
 variable "auto_sync" {
   type        = bool
-  description = "Control initial sync of the management root. Set false for recovery."
-  default     = true
+  nullable    = false
+  description = "Opt in to syncing the pinned management source after verification."
+  default     = false
 }
 
 data "terraform_remote_state" "core" {
@@ -84,10 +109,12 @@ resource "helm_release" "root" {
   timeout   = 300
 
   values = [yamlencode({
-    managementProject = var.project_id
-    kccEmail          = local.core.kcc_email
-    installerEmail    = local.core.installer_email
-    autoSync          = var.auto_sync
+    githubOwner        = var.github_owner
+    managementRevision = var.management_revision
+    managementProject  = var.project_id
+    kccEmail           = local.core.kcc_email
+    installerEmail     = local.core.installer_email
+    autoSync           = var.auto_sync
   })]
   lifecycle { prevent_destroy = true }
   depends_on = [helm_release.argocd]

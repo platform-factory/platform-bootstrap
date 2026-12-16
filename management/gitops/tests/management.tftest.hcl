@@ -7,8 +7,10 @@ provider "google" {
 mock_provider "helm" {}
 
 variables {
-  project_id   = "pf-managed-example"
-  state_bucket = "pf-managed-example-state"
+  project_id          = "pf-managed-example"
+  state_bucket        = "pf-managed-example-state"
+  github_owner        = "example-org"
+  management_revision = "1234567890abcdef1234567890abcdef12345678"
 }
 
 override_data {
@@ -31,7 +33,9 @@ run "management_only" {
     condition = (
       helm_release.argocd.version == "10.2.2" &&
       yamldecode(helm_release.argocd.values[0]).global.image.repository == "us-central1-docker.pkg.dev/pf-managed-example/quay-io/argoproj/argocd" &&
-      yamldecode(helm_release.root.values[0]).autoSync &&
+      !yamldecode(helm_release.root.values[0]).autoSync &&
+      yamldecode(helm_release.root.values[0]).githubOwner == var.github_owner &&
+      yamldecode(helm_release.root.values[0]).managementRevision == var.management_revision &&
       yamldecode(helm_release.root.values[0]).managementProject == var.project_id &&
       helm_release.root.name == "management-root"
     )
@@ -39,15 +43,69 @@ run "management_only" {
   }
 }
 
-run "pause_on_restore" {
+run "explicit_sync" {
   command = plan
   variables {
-    auto_sync = false
+    auto_sync           = true
+    github_owner        = "test-3"
+    management_revision = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
   }
   assert {
-    condition     = !yamldecode(helm_release.root.values[0]).autoSync
-    error_message = "Restore must support pausing the initial root application."
+    condition = (
+      yamldecode(helm_release.root.values[0]).autoSync &&
+      yamldecode(helm_release.root.values[0]).githubOwner == var.github_owner &&
+      yamldecode(helm_release.root.values[0]).managementRevision == var.management_revision
+    )
+    error_message = "Only enable automatic sync for the explicitly selected source."
   }
+}
+
+run "reject_upstream" {
+  command = plan
+  variables {
+    github_owner = "platform-factory"
+  }
+  expect_failures = [var.github_owner]
+}
+
+run "reject_invalid_owner" {
+  command = plan
+  variables {
+    github_owner = "example/other"
+  }
+  expect_failures = [var.github_owner]
+}
+
+run "reject_noncanonical_owner" {
+  command = plan
+  variables {
+    github_owner = "Example-Org"
+  }
+  expect_failures = [var.github_owner]
+}
+
+run "reject_numeric_prefix" {
+  command = plan
+  variables {
+    github_owner = "3-example"
+  }
+  expect_failures = [var.github_owner]
+}
+
+run "reject_branch" {
+  command = plan
+  variables {
+    management_revision = "main"
+  }
+  expect_failures = [var.management_revision]
+}
+
+run "reject_null_revision" {
+  command = plan
+  variables {
+    management_revision = "0000000000000000000000000000000000000000"
+  }
+  expect_failures = [var.management_revision]
 }
 
 run "reject_foreign_state" {

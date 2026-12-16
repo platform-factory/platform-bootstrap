@@ -1,6 +1,6 @@
 # Platform Factory bootstrap
 
-Start with the [management guide](management/) and [keyless access guide](management/access/). Terraform creates the management network, GKE cluster and controller identities, then installs Argo CD. The [management repository](https://github.com/platform-factory/platform-management) declares the downstream development and staging environments. Each workload cluster runs its own Argo CD.
+Start with the [management guide](management/) and [keyless access guide](management/access/). Terraform creates the management network, GKE cluster and controller identities, then installs Argo CD. The management root requires your GitHub organization and an approved commit of your `platform-management` repository. Automatic sync starts off. Each workload cluster runs its own Argo CD.
 
 | Task | Start here |
 |---|---|

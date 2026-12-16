@@ -1,5 +1,7 @@
 # Bootstrap a management cluster
 
+For the installation readiness candidate use the administrator `pf` command from the sibling [installation guide](../../platform-factory/installer/README.md). It supplies a request ID, reviewed branch commit and target digest for each dispatch. The workflow rechecks these before requesting a Google token. This candidate requires private main, pinned sources and manual sync. The local CLI prepares a plan and observes the hosted run. Terraform applies run only on the hosted worker.
+
 [See the project layout](https://github.com/platform-factory/platform-factory/blob/main/docs/diagrams/management.md) before choosing a state bucket. Development and staging each have a separate environment request. Both use this management foundation.
 
 This is the management foundation for [ADR-0026](https://github.com/platform-factory/platform-factory/blob/main/docs/adr/0026-management-and-domain-boundaries.md). Two Terraform roots create the management cluster and its GitOps installation. The [management repository](https://github.com/platform-factory/platform-management) owns downstream infrastructure. Keep the historical `layers/` states and `scripts/cycle.sh` separate.
@@ -11,13 +13,19 @@ This is the management foundation for [ADR-0026](https://github.com/platform-fac
 
 The prototype defaults to one zonal `e2-standard-2` node, autoscaling to two. This size prioritises a small footprint. It has no multi-zone availability guarantee. Node, pod and service ranges are `10.240.0.0/24`, `10.241.0.0/19` and `10.242.0.0/22`. Reserve `172.30.255.240/28` for the control plane. Review address overlap before provisioning.
 
+### Verify both node pools
+
+For a fresh cluster, [the core configuration](core/gke.tf) enables Secure Boot and integrity monitoring on the temporary default pool and the separate `management` pool. The default pool is removed during bootstrap. Its configuration applies at creation only. Terraform ignores later changes to the cluster's `node_config`, so this change leaves existing clusters in place.
+
+Start observing before the core apply. In Compute Engine, check each pool's VM while it exists and record the pool, instance ID, observation time and both Shielded VM settings. If you miss the temporary VM, mark its settings unverified. Wait for the `management` pool and its private nodes to be Ready before starting GitOps. The cluster can briefly report `RUNNING` between pools.
+
 ## Prerequisites
 
 - Terraform 1.10 or newer. Use the committed provider locks.
 - A dedicated management project with Compute Engine, Kubernetes Engine, Artifact Registry, Cloud Resource Manager, IAM, IAM Credentials, Logging and Monitoring APIs enabled.
 - An independently accessible, versioned GCS bucket for both roots. Restrict access to the worker and designated recovery operators. Avoid the old reference project and its state bucket.
 - A dedicated deployment service account with short-lived credentials. Use the same credential source for Terraform's GCS backend and Google provider. The worker needs access to the state objects, network and GKE resources, remote registries, service accounts and their identity bindings. Restrict its project IAM grants to the two node roles in `core/main.tf`. Helm needs Kubernetes administration on the management cluster and access to its [GKE DNS endpoint](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/latest/network-isolation).
-- GitHub and image access from the cluster, and Helm chart access from the Terraform runner. The management root reads the public `platform-factory/platform-management` repository. Review its `apps` directory and protect the branch before enabling automatic sync. Treat changes to that path as administrative.
+- GitHub and image access from the cluster, and Helm chart access from the Terraform runner. Maintain `platform-bootstrap` and `platform-management` in the same adopter organization on GitHub.com. Review the `apps` directory and protect management changes as administrative operations.
 - The deployment process must independently protect the parent project, backend and administrative credentials. Do not give the cluster access to its own Terraform state.
 
 ## Verify offline
@@ -30,7 +38,19 @@ terraform -chdir=management/gitops init -backend=false -lockfile=readonly
 bash management/check.sh
 ```
 
-Set `HELM=/path/to/helm` or `PYTHON=/path/to/python3` to select specific executables. These tests cover the proposed configuration, including a mismatched state rejection, and render both seed modes. They cannot demonstrate cloud authorisation, controller convergence or DNS connectivity.
+Set `HELM=/path/to/helm` or `PYTHON=/path/to/python3` to select specific executables. The tests check the planned Secure Boot and integrity monitoring settings for both pools, state mismatch, both seed modes, source validation and the workflow preflight. Live verification is still needed for VM settings, Git access, cloud authorisation, controller convergence and DNS connectivity.
+
+## Select the management source
+
+| Input | Trusted Terraform runner | Management foundation workflow |
+|---|---|---|
+| Adopter organization | `TF_VAR_github_owner` | GitHub supplies `github.repository_owner` from the bootstrap repository |
+| Reviewed management commit | `TF_VAR_management_revision` | Repository variable `MANAGEMENT_REVISION` |
+| Automatic reconciliation | `TF_VAR_auto_sync` defaults to `false` | Keep `MANAGEMENT_AUTO_SYNC=false` for the hosted workflow |
+
+The chart builds `https://github.com/<owner>/platform-management.git` and pins `apps` to the specified 40-character lowercase commit SHA. The chart passes the same organization as `gitOwner` to the management apps. Use a lowercase name of 1–39 ASCII characters starting with a letter, with digits and single internal hyphens allowed. The workflow normalizes its GitHub owner to lowercase. The organization and commit are required. The upstream organization, branch names, URLs in the owner field and the all-zero revision are refused. Verify the numeric repository identity and commit against an independently approved record before supplying these values. A format check alone cannot verify ownership or the existence of a commit.
+
+For private repositories, provision scoped read access for Argo CD separately and confirm a fresh read of that exact commit before enabling sync. This root supplies no Git credential. Keep private credentials outside chart values, Git and Terraform state. Verify the workload cluster's separate fleet source before enabling the installer.
 
 ## Initialise and apply
 
@@ -52,12 +72,14 @@ terraform -chdir=management/core output
 Validate the project, cluster, endpoint and service account outputs. Confirm all changes in each plan before applying. The [namespaced Config Connector identity](https://docs.cloud.google.com/config-connector/docs/how-to/install-manually) uses `cnrm-system/cnrm-controller-manager-environments`. The installer uses `environments/child-installer`. Both bindings wait for the cluster workload pool. The independent administrator controls downstream privileges for `kcc_email` and `installer_email`. No service account keys are required.
 
 ```sh
+: "${TF_VAR_github_owner:?supply the approved GitHub organization}"
+: "${TF_VAR_management_revision:?supply the reviewed platform-management commit}"
 terraform -chdir=management/gitops init -reconfigure -lockfile=readonly -backend-config="bucket=$TF_VAR_state_bucket"
 terraform -chdir=management/gitops plan -out=tfplan
 terraform -chdir=management/gitops apply tfplan
 ```
 
-The GitOps root checks the core project and controller IDs, connects through DNS and uses an ephemeral Google credential to avoid recording its access token in Terraform state. It installs Argo CD before registering its first Application. The Application follows `apps` on `main` with automatic sync and self-healing enabled by default. Pruning is disabled. Argo CD's built-in administrator is disabled. Verify the Application, repository revision and controller readiness using your authorised cluster context. A successful Helm release only confirms seed installation.
+The GitOps root checks the core project and controller IDs, connects through DNS and uses an ephemeral Google credential to avoid recording its access token in Terraform state. It installs Argo CD before registering its first Application. Pruning and Argo CD's built-in administrator are disabled. Verify the Application, repository access, revision and controller readiness using your authorised cluster context. A successful Helm release only confirms seed installation. The hosted installation workflow refuses automatic sync. A separately authorized direct Terraform plan can enable reconciliation and self-healing of the pinned revision. Never enable it during a disposable rehearsal. To change commits, review and update the management pin through this same process.
 
 ## Recovery
 
@@ -65,7 +87,7 @@ Use `TF_VAR_auto_sync=false` **before** restoring a new root. Revoke or pause ol
 
 ## Repeat deployments from GitHub
 
-Use **Management foundation** on `main`. The default `identity` check obtains a short-lived service account access token and verifies read access to the state bucket. Select `core` or `gitops` to plan. Only select apply after checking the change. The workflow refuses replacement and deletion plans.
+Dispatch **Management foundation** on protected private `main` from the [administrator CLI](../../platform-factory/installer/README.md#6-install-the-management-foundation-under-change-control). A manual form submission lacks the CLI's reviewed target digest and deadline. The `identity` check obtains a short-lived service account access token and verifies read access to the state bucket. Select `core` or `gitops` to plan. Only select apply after checking the change. The workflow refuses replacement and deletion plans.
 
 Set repository variables `GCP_PROJECT`, `GCP_STATE_BUCKET` (the project ID followed by `-state`), `GCP_DEPLOYER` (the `pf-deployer` service account) and `GCP_PROVIDER` (the full provider resource name using the project number). The identity administrator configures [GitHub federation](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines) outside Terraform. Restrict the provider to the numeric organisation and repository IDs, the exact management workflow on main, and manual dispatch. Bind the repository ID principal set to the service account through `roles/iam.workloadIdentityUser`. Keep this pool dedicated to the deployment trust. Protect workflow edits and main merges as privileged operations.
 
@@ -73,7 +95,9 @@ Scope state access to the dedicated bucket. Management needs network, GKE and im
 
 ### Fresh hosted apply
 
-For an empty state, first plan and apply **core-identities** in Management foundation. This targets only the three Terraform-owned service accounts. The workstation never applies Terraform. Wait for federation and IAM propagation before retrying a failed identity check.
+For a disposable trial, follow the [management rehearsal](../../platform-factory/installer/lifecycle.md) from the start. Record the baseline before enabling the workflow. Use the installer's expiring grants at each stage and skip the direct bindings below.
+
+For a persistent installation with empty state, first check federation and then plan and apply **core-identities** in Management foundation. This targets only the three Terraform-owned service accounts. The workstation never applies Terraform. Wait for federation and IAM propagation before retrying a failed identity check.
 
 A trusted identity administrator with read access to the protected state bucket checks all three account IDs against their Terraform records. Run from a trusted checkout with shell tracing disabled.
 
