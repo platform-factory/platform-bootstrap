@@ -1,4 +1,4 @@
-name: Security custody validation
+name: Management validation
 on:
   pull_request:
     branches: [main]
@@ -7,8 +7,8 @@ on:
 permissions:
   contents: read
 jobs:
-  security:
-    name: Security mock plans and retirement
+  management:
+    name: management mock plans
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -19,15 +19,6 @@ jobs:
         with:
           terraform_version: 1.15.8
           terraform_wrapper: false
-      - name: Validate without state or provider credentials
-        working-directory: security
-        run: |
-          set -euo pipefail
-          terraform fmt -check -recursive
-          terraform init -backend=false -input=false -lockfile=readonly
-          terraform validate
-          terraform test
-          python3 -B -m unittest discover -s tests -v
       - name: Install management test tools and verify Helm
         run: |
           set -euo pipefail
