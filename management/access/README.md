@@ -25,8 +25,7 @@ metadata and their IAM policies. Set the two project variables from the caller
 settings and `WORKFLOW_SHA` from the reviewed 40-character `uses:` pin in
 your copy of Hello World. Use the same GitHub organization as the [management
 source](../README.md#select-the-management-source). Keep identifiers and diagnostic output local.
-The publish check here covers the legacy Hello World workflow only. For the
-managed build migration use the [registry handoff](../../artifacts/README.md).
+The publish check covers the Hello World workflow.
 
 ```sh
 : "${TF_VAR_github_owner:?supply the reviewed GitHub organization}"
