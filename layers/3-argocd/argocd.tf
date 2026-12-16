@@ -22,6 +22,9 @@ locals {
     global = {
       image = {
         repository = "${local.ar_base}/${local.ar_repo_ids.quay_io}/argoproj/argocd"
+        # Chart 10.2.2 defaults to v3.4.6. v3.4.19 fixes the 15 December 2026
+        # advisories, and its CRDs match the ones this chart installs.
+        tag = "v3.4.19"
       }
     }
 
@@ -238,7 +241,7 @@ resource "helm_release" "argocd" {
   chart      = "argo-cd"
   # Chart version verified 2026-08-01 via Artifact Hub
   # (artifacthub.io/api/v1/packages/helm/argo/argo-cd): 10.2.2, wrapping
-  # Argo CD app_version v3.4.6. Pinned exactly (not with ~>) — this installs
+  # Argo CD app_version v3.4.6 (local.image_overrides selects v3.4.19). Pinned exactly (not with ~>) — this installs
   # CRDs, and an unplanned chart bump changing CRD shape underneath a
   # running cluster is a worse failure mode than a stale-but-known version.
   version = "10.2.2"

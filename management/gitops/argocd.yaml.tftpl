@@ -1,6 +1,8 @@
 global:
   image:
     repository: ${registry}/quay-io/argoproj/argocd
+    # Chart 10.2.2 defaults to v3.4.6. v3.4.19 fixes the 15 December 2026 advisories.
+    tag: v3.4.19
 dex:
   image:
     repository: ${registry}/ghcr-io/dexidp/dex
