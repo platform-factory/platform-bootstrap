@@ -33,6 +33,7 @@ run "management_only" {
     condition = (
       helm_release.argocd.version == "10.2.2" &&
       yamldecode(helm_release.argocd.values[0]).global.image.repository == "us-central1-docker.pkg.dev/pf-managed-example/quay-io/argoproj/argocd" &&
+      yamldecode(helm_release.argocd.values[0]).global.image.tag == "v3.4.19" &&
       !yamldecode(helm_release.root.values[0]).autoSync &&
       yamldecode(helm_release.root.values[0]).githubOwner == var.github_owner &&
       yamldecode(helm_release.root.values[0]).managementRevision == var.management_revision &&
