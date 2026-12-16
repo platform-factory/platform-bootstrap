@@ -13,6 +13,12 @@ This is the management foundation for [ADR-0026](https://github.com/platform-fac
 
 The prototype defaults to one zonal `e2-standard-2` node, autoscaling to two. This size prioritises a small footprint. It has no multi-zone availability guarantee. Node, pod and service ranges are `10.240.0.0/24`, `10.241.0.0/19` and `10.242.0.0/22`. Reserve `172.30.255.240/28` for the control plane. Review address overlap before provisioning.
 
+### Verify both node pools
+
+For a fresh cluster, [the core configuration](core/gke.tf) enables Secure Boot and integrity monitoring on the temporary default pool and the separate `management` pool. The default pool is removed during bootstrap. Its configuration applies at creation only. Terraform ignores later changes to the cluster's `node_config`, so this change leaves existing clusters in place.
+
+Start observing before the core apply. In Compute Engine, check each pool's VM while it exists and record the pool, instance ID, observation time and both Shielded VM settings. If you miss the temporary VM, mark its settings unverified. Wait for the `management` pool and its private nodes to be Ready before starting GitOps. The cluster can briefly report `RUNNING` between pools.
+
 ## Prerequisites
 
 - Terraform 1.10 or newer. Use the committed provider locks.
@@ -32,7 +38,7 @@ terraform -chdir=management/gitops init -backend=false -lockfile=readonly
 bash management/check.sh
 ```
 
-Set `HELM=/path/to/helm` or `PYTHON=/path/to/python3` to select specific executables. The tests cover state mismatch, both seed modes, source validation and the workflow preflight. No test establishes Git access, cloud authorisation, controller convergence or DNS connectivity.
+Set `HELM=/path/to/helm` or `PYTHON=/path/to/python3` to select specific executables. The tests check the planned Secure Boot and integrity monitoring settings for both pools, state mismatch, both seed modes, source validation and the workflow preflight. Live verification is still needed for VM settings, Git access, cloud authorisation, controller convergence and DNS connectivity.
 
 ## Select the management source
 
