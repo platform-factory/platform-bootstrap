@@ -10,13 +10,17 @@ resource "google_container_cluster" "management" {
   remove_default_node_pool = true
   initial_node_count       = 1
 
-  # Use a dedicated identity even while GKE creates its temporary pool.
+  # The default pool starts before the management pool exists.
   node_config {
     machine_type    = "e2-standard-2"
     service_account = google_service_account.nodes.email
     oauth_scopes    = ["https://www.googleapis.com/auth/cloud-platform"]
     disk_type       = "pd-balanced"
     disk_size_gb    = 30
+    shielded_instance_config {
+      enable_secure_boot          = true
+      enable_integrity_monitoring = true
+    }
   }
 
   release_channel { channel = "REGULAR" }

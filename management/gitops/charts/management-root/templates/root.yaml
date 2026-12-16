@@ -1,3 +1,14 @@
+{{- $owner := required "githubOwner is required" .Values.githubOwner -}}
+{{- $revision := required "managementRevision is required" .Values.managementRevision -}}
+{{- if or (not (kindIs "string" $owner)) (not (regexMatch "^[a-z]([a-z0-9-]{0,37}[a-z0-9])?$" $owner)) (contains "--" $owner) (eq $owner "platform-factory") -}}
+  {{- fail "githubOwner must be a lowercase adopter organization name beginning with a letter" -}}
+{{- end -}}
+{{- if or (not (kindIs "string" $revision)) (not (regexMatch "^[0-9a-f]{40}$" $revision)) (eq $revision (repeat 40 "0")) -}}
+  {{- fail "managementRevision must be a full lowercase commit SHA" -}}
+{{- end -}}
+{{- if not (kindIs "bool" .Values.autoSync) -}}
+  {{- fail "autoSync must be a boolean" -}}
+{{- end -}}
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -13,11 +24,12 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/platform-factory/platform-management.git
+    repoURL: {{ printf "https://github.com/%s/platform-management.git" $owner | quote }}
     path: apps
-    targetRevision: main
+    targetRevision: {{ $revision | quote }}
     helm:
       valuesObject:
+        gitOwner: {{ $owner | quote }}
         managementProject: {{ required "managementProject is required" .Values.managementProject | quote }}
         kccEmail: {{ required "kccEmail is required" .Values.kccEmail | quote }}
         installerEmail: {{ required "installerEmail is required" .Values.installerEmail | quote }}
