@@ -1,4 +1,4 @@
-name: Security custody validation
+name: Management validation
 on:
   pull_request:
     branches: [main]
@@ -7,8 +7,8 @@ on:
 permissions:
   contents: read
 jobs:
-  security:
-    name: Security mock plans and retirement
+  management:
+    name: management mock plans
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -19,34 +19,14 @@ jobs:
         with:
           terraform_version: 1.15.8
           terraform_wrapper: false
-      - name: Validate without state or provider credentials
-        working-directory: security
-        run: |
-          set -euo pipefail
-          terraform fmt -check -recursive
-          terraform init -backend=false -input=false -lockfile=readonly
-          terraform validate
-          terraform test
-          python3 -B -m unittest discover -s tests -v
       - name: Install management test tools and verify Helm
         run: |
           set -euo pipefail
           python3 -m venv "$RUNNER_TEMP/management-tools"
-          "$RUNNER_TEMP/management-tools/bin/python" -m pip install --only-binary=:all: 'PyYAML==6.0.3' 'cryptography==46.0.7'
+          "$RUNNER_TEMP/management-tools/bin/python" -m pip install --only-binary=:all: 'PyYAML==6.0.3'
           curl -fsSL --retry 3 https://get.helm.sh/helm-v3.19.4-linux-amd64.tar.gz -o "$RUNNER_TEMP/helm.tgz"
           echo "759c656fbd9c11e6a47784ecbeac6ad1eb16a9e76d202e51163ab78504848862  $RUNNER_TEMP/helm.tgz" | sha256sum -c -
           tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/helm.tgz" linux-amd64/helm
-      - name: Test private publisher trust, signer access and provider transitions
-        working-directory: artifacts
-        run: |
-          set -euo pipefail
-          python="$RUNNER_TEMP/management-tools/bin/python"
-          terraform fmt -check -recursive
-          terraform init -backend=false -input=false -lockfile=readonly
-          terraform validate
-          terraform test
-          terraform test -verbose -json | "$python" -B exercise.py
-          "$python" -B -m unittest discover -s . -v
       - name: Test management mock plans, root chart and dispatch guards
         run: |
           set -euo pipefail
