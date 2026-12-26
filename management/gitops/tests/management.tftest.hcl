@@ -61,12 +61,15 @@ run "explicit_sync" {
   }
 }
 
-run "reject_upstream" {
+run "accept_upstream" {
   command = plan
   variables {
     github_owner = "platform-factory"
   }
-  expect_failures = [var.github_owner]
+  assert {
+    condition     = yamldecode(helm_release.root.values[0]).githubOwner == "platform-factory"
+    error_message = "This organization must be able to install its own repositories."
+  }
 }
 
 run "reject_invalid_owner" {

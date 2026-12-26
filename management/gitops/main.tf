@@ -23,10 +23,9 @@ variable "github_owner" {
   validation {
     condition = (
       can(regex("^[a-z]([a-z0-9-]{0,37}[a-z0-9])?$", var.github_owner)) &&
-      !strcontains(var.github_owner, "--") &&
-      var.github_owner != "platform-factory"
+      !strcontains(var.github_owner, "--")
     )
-    error_message = "Use a lowercase adopter organization name beginning with a letter. Upstream and URLs are not allowed."
+    error_message = "Use a lowercase organization name beginning with a letter. URLs are not allowed."
   }
 }
 

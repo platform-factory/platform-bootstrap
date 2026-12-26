@@ -1,7 +1,7 @@
 {{- $owner := required "githubOwner is required" .Values.githubOwner -}}
 {{- $revision := required "managementRevision is required" .Values.managementRevision -}}
-{{- if or (not (kindIs "string" $owner)) (not (regexMatch "^[a-z]([a-z0-9-]{0,37}[a-z0-9])?$" $owner)) (contains "--" $owner) (eq $owner "platform-factory") -}}
-  {{- fail "githubOwner must be a lowercase adopter organization name beginning with a letter" -}}
+{{- if or (not (kindIs "string" $owner)) (not (regexMatch "^[a-z]([a-z0-9-]{0,37}[a-z0-9])?$" $owner)) (contains "--" $owner) -}}
+  {{- fail "githubOwner must be a lowercase organization name beginning with a letter" -}}
 {{- end -}}
 {{- if or (not (kindIs "string" $revision)) (not (regexMatch "^[0-9a-f]{40}$" $revision)) (eq $revision (repeat 40 "0")) -}}
   {{- fail "managementRevision must be a full lowercase commit SHA" -}}
