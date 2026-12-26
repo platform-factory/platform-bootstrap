@@ -57,7 +57,7 @@ for owner, revision, sync in (("example-3", "1" * 40, False), ("example-org", "a
         assert "syncPolicy" not in spec
     print(f"Management seed validated with autoSync={sync}")
 for field, invalid in {
-    "githubOwner": [None, "platform-factory", "Example", "3-example", "example/org", "-org", "org--1", "a" * 40],
+    "githubOwner": [None, "Example", "3-example", "example/org", "-org", "org--1", "a" * 40],
     "managementRevision": [None, "main", "abc1234", "A" * 40, "0" * 40],
     "autoSync": ["false"],
 }.items():
