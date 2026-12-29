@@ -41,9 +41,10 @@ run "management_only" {
       google_container_node_pool.management.initial_node_count == 1 &&
       google_container_node_pool.management.autoscaling[0].max_node_count == 2 &&
       google_container_node_pool.management.node_config[0].workload_metadata_config[0].mode == "GKE_METADATA" &&
+      google_container_node_pool.management.node_config[0].spot &&
       google_container_node_pool.management.location == var.zone
     )
-    error_message = "Management uses a small zonal node pool and GKE metadata."
+    error_message = "Management uses a small zonal pool of Spot machines and GKE metadata."
   }
 
   assert {
