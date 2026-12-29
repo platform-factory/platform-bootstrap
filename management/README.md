@@ -11,7 +11,7 @@ This is the management foundation for [ADR-0026](https://github.com/platform-fac
 | `management/core` | `management/core` | Private network, Cloud NAT, three registry caches, GKE, node identity, controller identities and their Workload Identity bindings |
 | `management/gitops` | `management/gitops` | Argo CD, the `environments` namespace and the `management-root` Application |
 
-The prototype defaults to one zonal `e2-standard-2` node, autoscaling to two. This size prioritises a small footprint. It has no multi-zone availability guarantee. Node, pod and service ranges are `10.240.0.0/24`, `10.241.0.0/19` and `10.242.0.0/22`. Reserve `172.30.255.240/28` for the control plane. Review address overlap before provisioning.
+The prototype defaults to one zonal `e2-standard-2` Spot node, autoscaling to two. This size prioritises a small footprint. It has no multi-zone availability guarantee, and Google can take a Spot node back at any time. Changes to the environments then wait for a new node, while the environments keep running. [ADR-0030](https://github.com/platform-factory/platform-factory/blob/main/docs/adr/0030-spot-machines-outside-production.md) explains the choice. Node, pod and service ranges are `10.240.0.0/24`, `10.241.0.0/19` and `10.242.0.0/22`. Reserve `172.30.255.240/28` for the control plane. Review address overlap before provisioning.
 
 ### Verify both node pools
 

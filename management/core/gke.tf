@@ -71,6 +71,9 @@ resource "google_container_node_pool" "management" {
   }
 
   node_config {
+    # Google can take a Spot machine back at any time. Changes to the environments
+    # then wait for a new one, and the environments keep running.
+    spot            = true
     machine_type    = "e2-standard-2"
     service_account = google_service_account.nodes.email
     disk_type       = "pd-balanced"
