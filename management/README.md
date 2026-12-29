@@ -4,7 +4,7 @@ For the installation readiness candidate use the administrator `pf` command from
 
 [See the project layout](https://github.com/platform-factory/platform-factory/blob/main/docs/diagrams/management.md) before choosing a state bucket. Development and staging each have a separate environment request. Both use this management foundation.
 
-This is the management foundation for [ADR-0026](https://github.com/platform-factory/platform-factory/blob/main/docs/adr/0026-management-and-domain-boundaries.md). Two Terraform roots create the management cluster and its GitOps installation. The [management repository](https://github.com/platform-factory/platform-management) owns downstream infrastructure. Keep the historical `layers/` states and `scripts/cycle.sh` separate.
+This is the management foundation for [ADR-0026](https://github.com/platform-factory/platform-factory/blob/main/docs/adr/0026-management-and-domain-boundaries.md). Two Terraform roots create the management cluster and its GitOps installation. The [management repository](https://github.com/platform-factory/platform-management) owns downstream infrastructure.
 
 | Root | GCS state prefix | Owns |
 |---|---|---|
