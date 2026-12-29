@@ -1,10 +1,9 @@
 # Real variable values (billing account id, project id overrides, etc).
-# Each layer ships a terraform.tfvars.example with placeholders instead.
 terraform.tfvars
 *.auto.tfvars
 *.auto.tfvars.json
 
-# Local backend-config files (bucket name is project-specific; see README).
+# Local backend-config files (the bucket name is specific to each project).
 backend.hcl
 *.backend.hcl
 
@@ -12,8 +11,7 @@ backend.hcl
 # dependency lock file and is meant to be committed.)
 .terraform/
 
-# State — layer 0 starts on local state before migrating to GCS; never commit
-# state either way, local or a stray pull of remote state.
+# State. Never commit it, whether local or a stray pull of remote state.
 *.tfstate
 *.tfstate.*
 
