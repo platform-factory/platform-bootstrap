@@ -91,7 +91,7 @@ The GitOps root checks the core project and controller IDs, connects through DNS
 Run it after `core` and before the first management sync. These must exist first:
 
 - from `core`: the controller accounts and the cluster's identity pool
-- made by hand: the `workloads` registry, the `pf-image-publisher` account and the `pf-images` pool. [Check keyless access](access/README.md) describes them.
+- made by hand: the `workloads` registry, the `pf-image-publisher` account, the `pf-images` pool and its `publish` provider. [Check keyless access](access/README.md) describes them.
 
 `github_login_disabled` has no default. Set it to `false` if you [deploy from GitHub](#repeat-deployments-from-github), and to `true` if you do not.
 

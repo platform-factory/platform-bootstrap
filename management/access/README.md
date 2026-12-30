@@ -91,7 +91,7 @@ Inspect the account policy and copy the exact repository principal set into
 
 Both rows are also recorded elsewhere, and that record can undo a change made by hand:
 
-- **Publisher:** first delete the `publish` and `hello-world-publisher` objects in the `platform-access` namespace on the management cluster. Deleting them there leaves the access in Google Cloud, so then run the commands below. Do not sync `access-images` again until a merged change has taken both out of its files, because a sync creates them again.
+- **Publisher:** first delete the `publish` and `hello-world-publisher` objects in the `platform-access` namespace on the management cluster. Deleting them there leaves the access in Google Cloud, so then run the commands below. Do not sync `access-images` again until a merged change has taken `hello-world-publisher` out of its files, because a sync gives that access back. The check there requires the `publish` rule to stay. Without the other object, nobody can use the rule to act as the publisher.
 - **Deployer:** also set `github_login_disabled = true` for [`management/admin`](../README.md#owner-only-access), or the next apply there turns the login back on. That apply also puts back a binding you removed.
 
 ```sh
