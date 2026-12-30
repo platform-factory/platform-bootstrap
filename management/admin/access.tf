@@ -1,5 +1,6 @@
-# The identity that applies the platform-access repository. It can hand out the two machine roles in
-# the environment projects, and decide who may upload or download service images. Nothing else.
+# The identity that applies the platform-access repository. It can give or take away the two machine
+# roles, for anyone, in the environment projects. It also decides who may upload or download service
+# images. Nothing else.
 resource "google_service_account" "access" {
   account_id   = "pf-platform-access"
   display_name = "Applies the platform-access repository"
@@ -39,7 +40,7 @@ resource "google_project_iam_custom_role" "image_access" {
   ]
 }
 
-# On these three objects only. On the whole project the same role would lead to the deployer.
+# On these three objects only, so the role reaches no other account.
 resource "google_artifact_registry_repository_iam_member" "access_registry" {
   project    = var.project_id
   location   = "us-central1"

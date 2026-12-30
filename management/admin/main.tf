@@ -86,7 +86,7 @@ resource "google_service_account_iam_member" "owner_acts_as_deployer" {
   member             = "user:${var.owner_email}"
 }
 
-# GitHub's login to the deployer. Switched off: nobody uses it while this repository is public.
+# GitHub's login to the deployer. Each installation chooses if it is on.
 resource "google_iam_workload_identity_pool" "github" {
   workload_identity_pool_id = "pf-github"
   display_name              = "Platform Factory CI"
@@ -96,7 +96,7 @@ resource "google_iam_workload_identity_pool" "github" {
 resource "google_iam_workload_identity_pool_provider" "bootstrap" {
   workload_identity_pool_id          = google_iam_workload_identity_pool.github.workload_identity_pool_id
   workload_identity_pool_provider_id = "bootstrap"
-  disabled                           = true
+  disabled                           = var.github_login_disabled
   attribute_mapping = {
     "google.subject"                = "assertion.sub"
     "attribute.repository_id"       = "assertion.repository_id"

@@ -41,3 +41,9 @@ variable "bootstrap_repository_id" {
   type        = string
   description = "GitHub's number for the platform-bootstrap repository."
 }
+
+variable "github_login_disabled" {
+  type        = bool
+  nullable    = false
+  description = "True switches off GitHub's login to the deployer. False if you deploy from GitHub."
+}

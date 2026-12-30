@@ -8,12 +8,18 @@ for root in core gitops; do
   terraform -chdir="$root" validate -no-color
   terraform -chdir="$root" test -no-color
 done
-# This one describes what already exists, so only its real plan can test it.
 terraform -chdir=admin validate -no-color
+# Mocked providers cannot import, so test a copy without the import lines.
+copy="$(mktemp -d)"
+trap 'rm -rf "$copy"' EXIT
+cp -R admin "$copy/admin"
+rm "$copy/admin/imports.tf"
+terraform -chdir="$copy/admin" test -no-color
 
 # Exercise both seed modes with synthetic values and no kubeconfig.
 "${PYTHON:-python3}" - <<'PY'
 import os
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -24,6 +30,30 @@ helm = os.environ.get("HELM", "helm")
 chart = "gitops/charts/management-root"
 if not __debug__:
     raise RuntimeError("Run the seed checks without Python optimization")
+
+# The admin test cannot see a grant that somebody adds later, so read the files too.
+access = Path("admin/access.tf")
+sources = [path for path in Path(".").rglob("*") if ".terraform" not in path.parts and path.name.endswith((".tf", ".tf.json"))]
+assert access in sources
+for path in sources:
+    text = path.read_text()
+    if path != access:
+        named = re.search(r"google_service_account\.access\b|pf-platform-access|\bimage_access\b|pfManageImageAccess", text)
+        assert not named, f"{path}: only {access} may name {named[0]}"
+    if path.parts[0] == "admin":
+        assert path.suffix == ".tf", f"{path}: these checks cannot read JSON"
+        whole = re.search(r'resource\s+"?(google_\w+_iam_(?:binding|policy))\b', text)
+        assert not whole, f"{path}: {whole[1]} replaces a whole list, so use a member"
+grants = re.findall(r'resource\s+"?(google_\w+_iam_\w+)"?\s+"?(\w+)', access.read_text())
+assert sorted(grants) == [
+    ("google_artifact_registry_repository_iam_member", "access_registry"),
+    ("google_folder_iam_member", "access_nodes"),
+    ("google_iam_workload_identity_pool_iam_member", "access_publish_rule"),
+    ("google_project_iam_custom_role", "image_access"),
+    ("google_service_account_iam_member", "access_controller"),
+    ("google_service_account_iam_member", "access_publisher"),
+], f"{access}: expected one custom role and five grants, found {grants}"
+print("Owner-only grants validated")
 
 def render(settings):
     return subprocess.run(
