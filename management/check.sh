@@ -45,8 +45,7 @@ for path in sources:
         whole = re.search(r'resource\s+"?(google_\w+_iam_(?:binding|policy))\b', text)
         assert not whole, f"{path}: {whole[1]} replaces a whole list, so use a member"
 # Exactly these blocks: a local, an output or a key here could hand the identity to another file.
-blocks = re.findall(r'^(\w+)\s+"?(\w+)"?\s+"?(\w+)?|^(\w+)\s*\{', access.read_text(), re.M)
-blocks = [" ".join(filter(None, block)) for block in blocks]
+blocks = [block.replace('"', "") for block in re.findall(r'^(\w[^{\n]*?)\s*\{', access.read_text(), re.M)]
 assert sorted(blocks) == [
     "resource google_artifact_registry_repository_iam_member access_registry",
     "resource google_folder_iam_member access_nodes",
