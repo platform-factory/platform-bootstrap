@@ -1,6 +1,6 @@
 # Bootstrap a management cluster
 
-For the installation readiness candidate use the administrator `pf` command from the sibling [installation guide](../../platform-factory/installer/README.md). It supplies a request ID, reviewed branch commit and target digest for each dispatch. The workflow rechecks these before requesting a Google token. This candidate requires private main, pinned sources and manual sync. The local CLI prepares a plan and observes the hosted run. Terraform applies run only on the hosted worker.
+For the installation readiness candidate use the administrator `pf` command from the sibling [installation guide](https://github.com/platform-factory/platform-factory/blob/main/installer/README.md). It supplies a request ID, reviewed branch commit and target digest for each dispatch. The workflow rechecks these before requesting a Google token. This candidate requires private main, pinned sources and manual sync. The local CLI prepares a plan and observes the hosted run. Terraform applies run only on the hosted worker.
 
 [See the project layout](https://github.com/platform-factory/platform-factory/blob/main/docs/diagrams/management.md) before choosing a state bucket. Development and staging each have a separate environment request. Both use this management foundation.
 
@@ -111,7 +111,7 @@ Use `TF_VAR_auto_sync=false` **before** restoring a new root. Revoke or pause ol
 
 ## Repeat deployments from GitHub
 
-Dispatch **Management foundation** on protected private `main` from the [administrator CLI](../../platform-factory/installer/README.md#6-install-the-management-foundation-under-change-control). A manual form submission lacks the CLI's reviewed target digest and deadline. The `identity` check obtains a short-lived service account access token and verifies read access to the state bucket. Select `core` or `gitops` to plan. Only select apply after checking the change. The workflow refuses replacement and deletion plans.
+Dispatch **Management foundation** on protected private `main` from the [administrator CLI](https://github.com/platform-factory/platform-factory/blob/main/installer/README.md#6-install-the-management-foundation-under-change-control). A manual form submission lacks the CLI's reviewed target digest and deadline. The `identity` check obtains a short-lived service account access token and verifies read access to the state bucket. Select `core` or `gitops` to plan. Only select apply after checking the change. The workflow refuses replacement and deletion plans.
 
 Set repository variables `GCP_PROJECT`, `GCP_STATE_BUCKET` (the project ID followed by `-state`), `GCP_DEPLOYER` (the `pf-deployer` service account) and `GCP_PROVIDER` (the full provider resource name using the project number). An administrator first makes [GitHub federation](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines) by hand, because this workflow needs it to run `core`. After that, [`management/admin`](#owner-only-access) records it. Set `github_login_disabled = false` there, or this workflow cannot sign in. Restrict the provider to the numeric organisation and repository IDs, the exact management workflow on main, and manual dispatch. Bind the repository ID principal set to the service account through `roles/iam.workloadIdentityUser`. Keep this pool dedicated to the deployment trust. Protect workflow edits and main merges as privileged operations.
 
@@ -119,7 +119,7 @@ Scope state access to the dedicated bucket. Management needs network, GKE and im
 
 ### Fresh hosted apply
 
-For a disposable trial, follow the [management rehearsal](../../platform-factory/installer/lifecycle.md) from the start. Record the baseline before enabling the workflow. Use the installer's expiring grants at each stage and skip the direct bindings below.
+For a disposable trial, follow the [management rehearsal](https://github.com/platform-factory/platform-factory/blob/main/installer/lifecycle.md) from the start. Record the baseline before enabling the workflow. Use the installer's expiring grants at each stage and skip the direct bindings below.
 
 For a persistent installation with empty state, first check federation and then plan and apply **core-identities** in Management foundation. This targets only the three Terraform-owned service accounts. The workstation never applies Terraform. Wait for federation and IAM propagation before retrying a failed identity check.
 
