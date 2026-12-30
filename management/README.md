@@ -103,7 +103,7 @@ terraform -chdir=management/admin apply tfplan
 
 Where these rights already exist, the first plan must import them and say `0 to change`. Stop if it would change or destroy anything. For a new installation, keep the lines in [imports.tf](admin/imports.tf) for what you made by hand before this step, such as the deployer account and GitHub's login, and delete the others. Terraform cannot adopt what does not exist, or create what does.
 
-`pf-platform-access` can give or take away two roles, the ones the machines use, for anyone, in the environment projects. It can do nothing else there. It also decides who may upload and download service images. That is enough to change what production runs, so treat a sync of platform-access as an administrative action. Whoever controls the management cluster can use this identity too, and the deployer administers that cluster.
+`pf-platform-access` can give or take away two roles, the ones the machines use, for anyone, in the environment projects. It can change no other role there. It also decides who may upload and download service images. That is enough to change what production runs, so treat a sync of platform-access as an administrative action. Whoever controls the management cluster can use this identity too, and the deployer administers that cluster.
 
 ## Recovery
 

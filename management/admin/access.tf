@@ -1,6 +1,6 @@
 # The identity that applies the platform-access repository. It can give or take away the two machine
-# roles, for anyone, in the environment projects. It also decides who may upload or download service
-# images. Nothing else.
+# roles, for anyone, in the environment projects, and no other role there. It also decides who may
+# upload or download service images.
 resource "google_service_account" "access" {
   account_id   = "pf-platform-access"
   display_name = "Applies the platform-access repository"

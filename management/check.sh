@@ -44,15 +44,18 @@ for path in sources:
         assert path.suffix == ".tf", f"{path}: these checks cannot read JSON"
         whole = re.search(r'resource\s+"?(google_\w+_iam_(?:binding|policy))\b', text)
         assert not whole, f"{path}: {whole[1]} replaces a whole list, so use a member"
-grants = re.findall(r'resource\s+"?(google_\w+_iam_\w+)"?\s+"?(\w+)', access.read_text())
-assert sorted(grants) == [
-    ("google_artifact_registry_repository_iam_member", "access_registry"),
-    ("google_folder_iam_member", "access_nodes"),
-    ("google_iam_workload_identity_pool_iam_member", "access_publish_rule"),
-    ("google_project_iam_custom_role", "image_access"),
-    ("google_service_account_iam_member", "access_controller"),
-    ("google_service_account_iam_member", "access_publisher"),
-], f"{access}: expected one custom role and five grants, found {grants}"
+# Exactly these blocks: a local, an output or a key here could hand the identity to another file.
+blocks = re.findall(r'^(\w+)\s+"?(\w+)"?\s+"?(\w+)?|^(\w+)\s*\{', access.read_text(), re.M)
+blocks = [" ".join(filter(None, block)) for block in blocks]
+assert sorted(blocks) == [
+    "resource google_artifact_registry_repository_iam_member access_registry",
+    "resource google_folder_iam_member access_nodes",
+    "resource google_iam_workload_identity_pool_iam_member access_publish_rule",
+    "resource google_project_iam_custom_role image_access",
+    "resource google_service_account access",
+    "resource google_service_account_iam_member access_controller",
+    "resource google_service_account_iam_member access_publisher",
+], f"{access}: expected the identity, one custom role and five grants, found {blocks}"
 print("Owner-only grants validated")
 
 def render(settings):
