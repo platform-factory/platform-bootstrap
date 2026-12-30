@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use or build on this work, please cite it as below."
 type: software
 title: "Platform Factory: platform-bootstrap"
-abstract: "Terraform foundations for a Google Cloud management cluster and its Argo CD installation."
+abstract: "Terraform foundations for a Google Cloud management cluster, its Argo CD installation and the access only an owner may change."
 authors:
   - family-names: Patel
     given-names: Ronak

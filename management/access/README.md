@@ -15,30 +15,27 @@ no state or cluster privileges.
 
 ## Who pulls the image
 
-Publication and download use different identities. The publisher writes to the shared `workloads` repository. [Node access](dev-pull.sh) handles reads for the selected development or staging node identity. Verify the target environment before granting access. The application service account has a separate purpose. Its domain data permissions do not come from the node’s registry role.
+Publication and download use different identities. The publisher writes to the shared `workloads` repository. [platform-access](https://github.com/platform-factory/platform-access) lists who may do each, and the management cluster applies it as its own identity, `pf-platform-access`. An administrator starts each sync by hand. A cluster's machines can download every image in that repository, so keep sensitive images in a separate one. The application service account has a separate purpose. Its domain data permissions do not come from the node’s registry role.
 
 ## Inspect without changing access
 
 Run from the repository root with Bash, jq and an authenticated gcloud CLI with
 read access to project metadata, the pools, providers, service accounts, key
 metadata and their IAM policies. Set the two project variables from the caller
-settings and `WORKFLOW_SHA` from the reviewed 40-character `uses:` pin in
-your copy of Hello World. Use the same GitHub organization as the [management
+settings. Use the same GitHub organization as the [management
 source](../README.md#select-the-management-source). Keep identifiers and diagnostic output local.
-The publish check covers the Hello World workflow.
+To check publishing, run the [comparison](https://github.com/platform-factory/platform-access#what-the-comparison-reads) in platform-access instead.
 
 ```sh
 : "${TF_VAR_github_owner:?supply the reviewed GitHub organization}"
 export TF_VAR_github_owner
 OWNER_ID=$(gh api "orgs/$TF_VAR_github_owner" --jq .id)
 BOOTSTRAP_ID=$(gh api "repos/$TF_VAR_github_owner/platform-bootstrap" --jq .id)
-HELLO_ID=$(gh api "repos/$TF_VAR_github_owner/hello-world" --jq .id)
 bash management/access/check.sh bootstrap "$GCP_PROJECT" "$OWNER_ID" "$BOOTSTRAP_ID"
-bash management/access/check.sh publish "$GCP_IMAGE_PROJECT" "$OWNER_ID" "$HELLO_ID" "$WORKFLOW_SHA"
 ```
 
 The check reads both the provider condition and the service account binding.
-It expects one provider per pool, the exact reviewed claim order, an active
+It expects one provider in the pool, the exact reviewed claim order, an active
 identity and zero user-managed keys. Changed conditions require review, even
 when equivalent. It cannot prove a token exchange or rule out broader grants
 through other roles, groups, projects or folders. Inspect resource grants separately.
@@ -63,8 +60,8 @@ gh run list -R "$TF_VAR_github_owner/platform-bootstrap" --workflow management.y
 For publishing, merge a reviewed application change or [rerun](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)
 a trusted main push that uses the currently authorised workflow SHA. A successful
 run publishes a new tag. Check the digest and scan evidence. Pull requests
-cannot publish. When upgrading the reusable workflow, coordinate its pin with
-the provider's `job_workflow_ref` condition.
+cannot publish. When upgrading the reusable workflow, [change the publish rule](https://github.com/platform-factory/platform-access#change-access)
+in platform-access first. Publishing fails for as long as the two differ.
 
 ```sh
 gh run list -R "$TF_VAR_github_owner/hello-world" --branch main --event push --limit 5
@@ -92,6 +89,11 @@ Set `PROJECT`, `POOL`, `PROVIDER` and `ACCOUNT` for just one row above.
 Inspect the account policy and copy the exact repository principal set into
 `MEMBER` before permanently removing its unconditional binding.
 
+Both rows are also recorded elsewhere, and that record can undo a change made by hand:
+
+- **Publisher:** first delete the `publish` and `hello-world-publisher` objects in the `platform-access` namespace on the management cluster. Deleting them there leaves the access in Google Cloud, so then run the commands below. Do not sync `access-images` again until a merged change has taken `hello-world-publisher` out of its files, because a sync gives that access back. The check there requires the `publish` rule to stay. Without the other object, nobody can use the rule to act as the publisher.
+- **Deployer:** also set `github_login_disabled = true` for [`management/admin`](../README.md#owner-only-access), or the next apply there turns the login back on. That apply also puts back a binding you removed.
+
 ```sh
 SA="$ACCOUNT@$PROJECT.iam.gserviceaccount.com"
 gcloud iam workload-identity-pools providers update-oidc "$PROVIDER" --workload-identity-pool="$POOL" --location=global --project="$PROJECT" --disabled
@@ -102,15 +104,3 @@ gcloud iam service-accounts remove-iam-policy-binding "$SA" --member="$MEMBER" -
 Cancel active runs and review audit logs. Issued tokens can remain usable until
 expiry. Local `gcloud auth revoke` and `gcloud auth application-default revoke`
 affect local credentials independently and leave GitHub federation configured.
-
-## Workload cluster image access
-
-For the pilot, the management project ends in `-mgmt` and hosts the `workloads` registry. Once Config Connector reports the target node identity ready, the [management workflow](../../.github/workflows/management.yml) can verify it and grant the node reader access to this repository. This separate step is required because the application image and cluster live in different projects. It requires no downstream Terraform stack. All nodes with that identity can read every image in the repository. Keep sensitive images in separate repositories.
-
-Run a preview, review the result, then run the same dispatch with `apply=true` to grant access. The check derives the node identity from the management project and verifies the actual controller record through the management cluster DNS endpoint. Repeated runs leave the same binding in place. Remove the grant separately when retiring an environment. For staging use `component=staging-pull`. The workflow derives a distinct staging account and refuses a development identity in that path.
-
-```sh
-# From the installation readiness guide checkout with a staged bundle
-./pf plan --component dev-pull
-./pf install --live --component dev-pull --approve "$REVIEWED_DIGEST"
-```

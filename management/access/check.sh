@@ -2,7 +2,7 @@
 # Compare the deployed trust with the reviewed GitHub repository and workflow.
 set -euo pipefail
 fail() { echo "Access check failed ($1)" >&2; exit 1; }
-usage() { fail 'use bootstrap PROJECT OWNER_ID REPO_ID or publish PROJECT OWNER_ID REPO_ID WORKFLOW_SHA'; }
+usage() { fail 'use bootstrap PROJECT OWNER_ID REPO_ID'; }
 
 provider=${1:-}
 project=${2:-}
@@ -23,14 +23,6 @@ case $provider in
     event=workflow_dispatch
     claim=workflow_ref
     workflow=$org/platform-bootstrap/.github/workflows/management.yml@refs/heads/main
-    ;;
-  publish)
-    [[ $# == 5 && ${5:-} =~ ^[0-9a-f]{40}$ ]] || usage
-    pool=pf-images
-    account=pf-image-publisher
-    event=push
-    claim=job_workflow_ref
-    workflow=$org/platform-workflows/.github/workflows/publish-hello-world.yml@$5
     ;;
   *) usage ;;
 esac
