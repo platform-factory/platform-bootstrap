@@ -4,12 +4,13 @@ For the installation readiness candidate use the administrator `pf` command from
 
 [See the project layout](https://github.com/platform-factory/platform-factory/blob/main/docs/diagrams/management.md) before choosing a state bucket. Development and staging each have a separate environment request. Both use this management foundation.
 
-This is the management foundation for [ADR-0026](https://github.com/platform-factory/platform-factory/blob/main/docs/adr/0026-management-and-domain-boundaries.md). Two Terraform roots create the management cluster and its GitOps installation. The [management repository](https://github.com/platform-factory/platform-management) owns downstream infrastructure.
+This is the management foundation for [ADR-0026](https://github.com/platform-factory/platform-factory/blob/main/docs/adr/0026-management-and-domain-boundaries.md). Two Terraform roots create the management cluster and its GitOps installation. A third records what only an owner may change. The [management repository](https://github.com/platform-factory/platform-management) owns downstream infrastructure.
 
 | Root | GCS state prefix | Owns |
 |---|---|---|
 | `management/core` | `management/core` | Private network, Cloud NAT, three registry caches, GKE, node identity, controller identities and their Workload Identity bindings |
 | `management/gitops` | `management/gitops` | Argo CD, the `environments` namespace and the `management-root` Application |
+| [`management/admin`](#owner-only-access) | `management/admin`, in its own bucket | The deployer's rights, GitHub's login to it, the rights of the controller that builds environments, and the identity that applies [platform-access](https://github.com/platform-factory/platform-access) |
 
 The prototype defaults to one zonal `e2-standard-2` Spot node, autoscaling to two. This size prioritises a small footprint. It has no multi-zone availability guarantee, and Google can take a Spot node back at any time. Changes to the environments then wait for a new node, while the environments keep running. [ADR-0030](https://github.com/platform-factory/platform-factory/blob/main/docs/adr/0030-spot-machines-outside-production.md) explains the choice. Node, pod and service ranges are `10.240.0.0/24`, `10.241.0.0/19` and `10.242.0.0/22`. Reserve `172.30.255.240/28` for the control plane. Review address overlap before provisioning.
 
@@ -23,7 +24,8 @@ Start observing before the core apply. In Compute Engine, check each pool's VM w
 
 - Terraform 1.10 or newer. Use the committed provider locks.
 - A dedicated management project with Compute Engine, Kubernetes Engine, Artifact Registry, Cloud Resource Manager, IAM, IAM Credentials, Logging and Monitoring APIs enabled.
-- An independently accessible, versioned GCS bucket for both roots. Restrict access to the worker and designated recovery operators. Avoid the old reference project and its state bucket.
+- An independently accessible, versioned GCS bucket for `core` and `gitops`. Restrict access to the worker and designated recovery operators. Avoid the old reference project and its state bucket.
+- A second versioned GCS bucket for `admin` that only an owner can reach. The deployer can rewrite everything in the first one.
 - A dedicated deployment service account with short-lived credentials. Use the same credential source for Terraform's GCS backend and Google provider. The worker needs access to the state objects, network and GKE resources, remote registries, service accounts and their identity bindings. Restrict its project IAM grants to the two node roles in `core/main.tf`. Helm needs Kubernetes administration on the management cluster and access to its [GKE DNS endpoint](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/latest/network-isolation).
 - GitHub and image access from the cluster, and Helm chart access from the Terraform runner. Maintain `platform-bootstrap` and `platform-management` in the same adopter organization on GitHub.com. Review the `apps` directory and protect management changes as administrative operations.
 - The deployment process must independently protect the parent project, backend and administrative credentials. Do not give the cluster access to its own Terraform state.
@@ -35,6 +37,7 @@ From the repository root, first install the pinned providers. Initialisation can
 ```sh
 terraform -chdir=management/core init -backend=false -lockfile=readonly
 terraform -chdir=management/gitops init -backend=false -lockfile=readonly
+terraform -chdir=management/admin init -backend=false -lockfile=readonly
 bash management/check.sh
 ```
 
@@ -80,6 +83,20 @@ terraform -chdir=management/gitops apply tfplan
 ```
 
 The GitOps root checks the core project and controller IDs, connects through DNS and uses an ephemeral Google credential to avoid recording its access token in Terraform state. It installs Argo CD before registering its first Application. Pruning and Argo CD's built-in administrator are disabled. Verify the Application, repository access, revision and controller readiness using your authorised cluster context. A successful Helm release only confirms seed installation. The hosted installation workflow refuses automatic sync. A separately authorized direct Terraform plan can enable reconciliation and self-healing of the pinned revision. Never enable it during a disposable rehearsal. To change commits, review and update the management pin through this same process.
+
+## Owner-only access
+
+`management/admin` records rights that the deployer must not be able to change, because they include its own. An organization owner runs it with their own login, never with the deployer's and never from GitHub. Its state goes in the bucket that only an owner can reach. Supply its variables from a private file outside Git, because they include your folder, billing account and email address.
+
+```sh
+terraform -chdir=management/admin init -reconfigure -lockfile=readonly -backend-config="bucket=$OWNER_STATE_BUCKET"
+terraform -chdir=management/admin plan -var-file=/private/path/admin.tfvars -out=tfplan
+terraform -chdir=management/admin apply tfplan
+```
+
+Where these rights already exist, the first plan must import them and say `0 to change`. Stop if it would change or destroy anything. For a new installation, keep the lines in [imports.tf](admin/imports.tf) for what you made by hand before this step, such as the deployer account and GitHub's login, and delete the others. Terraform cannot adopt what does not exist, or create what does.
+
+`pf-platform-access` can hand out two machine roles in the environment projects, and nothing else there. It also decides who may upload and download service images. That is enough to change what production runs, so treat a sync of platform-access as an administrative action. Whoever controls the management cluster can use this identity too, and the deployer administers that cluster.
 
 ## Recovery
 

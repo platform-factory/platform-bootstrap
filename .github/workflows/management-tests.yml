@@ -30,7 +30,7 @@ jobs:
       - name: Test management mock plans, root chart and dispatch guards
         run: |
           set -euo pipefail
-          for root in management/core management/gitops; do
+          for root in management/core management/gitops management/admin; do
             terraform -chdir="$root" init -backend=false -input=false -lockfile=readonly
           done
           PYTHON="$RUNNER_TEMP/management-tools/bin/python" HELM="$RUNNER_TEMP/linux-amd64/helm" bash management/check.sh

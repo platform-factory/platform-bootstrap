@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# No cloud APIs. Initialise the two roots with -backend=false before running.
+# No cloud APIs. Initialise the three roots with -backend=false before running.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -8,6 +8,8 @@ for root in core gitops; do
   terraform -chdir="$root" validate -no-color
   terraform -chdir="$root" test -no-color
 done
+# This one describes what already exists, so only its real plan can test it.
+terraform -chdir=admin validate -no-color
 
 # Exercise both seed modes with synthetic values and no kubeconfig.
 "${PYTHON:-python3}" - <<'PY'
