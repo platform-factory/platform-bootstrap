@@ -1,8 +1,8 @@
 # Bootstrap a management cluster
 
-For the installation readiness candidate use the administrator `pf` command from the sibling [installation guide](https://github.com/platform-factory/platform-factory/blob/main/installer/README.md). It supplies a request ID, reviewed branch commit and target digest for each dispatch. The workflow rechecks these before requesting a Google token. This candidate requires private main, pinned sources and manual sync. The local CLI prepares a plan and observes the hosted run. Terraform applies run only on the hosted worker.
+For a current fork, use the [trusted Terraform runner](#select-the-management-source). For the older pinned installer, use the administrator `pf` command from the [installation guide](https://github.com/platform-factory/platform-factory/blob/main/installer/README.md). It supplies a request ID, reviewed branch commit and target digest for each dispatch. The workflow rechecks these before requesting a Google token. This candidate requires private main, pinned sources and manual sync. The local CLI prepares a plan and observes the hosted run. Terraform applies run only on the hosted worker.
 
-[See the project layout](https://github.com/platform-factory/platform-factory/blob/main/docs/diagrams/management.md) before choosing a state bucket. Development and staging each have a separate environment request. Both use this management foundation.
+[See the project layout](https://github.com/platform-factory/platform-factory/blob/main/docs/diagrams/management.md) before choosing a state bucket. The reference deployment uses the same management foundation for [five separate environment requests](https://github.com/platform-factory/platform-management#environments).
 
 This is the management foundation for [ADR-0026](https://github.com/platform-factory/platform-factory/blob/main/docs/adr/0026-management-and-domain-boundaries.md). Two Terraform roots create the management cluster and its GitOps installation. A third records what only an owner may change. The [management repository](https://github.com/platform-factory/platform-management) owns downstream infrastructure.
 
@@ -57,9 +57,11 @@ For private repositories, provision scoped read access for Argo CD separately an
 
 ## Initialise and apply
 
-**For a hosted installation with empty state**, follow [Fresh hosted apply](#fresh-hosted-apply) before running a full plan. The helper expects `<prefix>-mgmt` for the project and `<prefix>-mgmt-state` for the bucket. Verify federation, apply `core-identities`, have the administrator verify and grant access, then apply `core` and `gitops` in order.
+**For a current fork**, use a trusted Terraform runner and the [management source](#select-the-management-source) you reviewed. The administrator CLI for the older installer [selects the management commit from its own manifest](https://github.com/platform-factory/platform-factory/blob/main/installer/dispatch.py). Keep its [hosted steps](#fresh-hosted-apply) with that version.
 
-The commands below show full Terraform runs on a trusted runner with those grants in place.
+For empty state, initialize the `core` backend below first. Limit the first reviewed plan to the three service accounts using the [same targets as the identity stage](../.github/workflows/management.yml), `google_service_account.nodes` and `google_service_account.controller`. Apply that plan. Have a separate identity administrator verify all three account IDs against protected state and grant the required bindings before the full plan. The [binding helper](access/bind-deployer.sh) assumes a project named `<prefix>-mgmt` and a bucket named `<prefix>-mgmt-state`.
+
+Once those bindings are in place, run full plans for `core` and then `gitops`. Keep automatic sync off until the owner has [prepared access](#owner-only-access).
 
 From the repository root, supply `TF_VAR_project_id` and `TF_VAR_state_bucket` as environment variables on the trusted runner. Set `TF_VAR_region` and `TF_VAR_zone` together when overriding `us-central1` and `us-central1-a`. The cluster defaults to `pf-management`. Always use the default Terraform workspace.
 
@@ -110,6 +112,8 @@ Where these rights already exist, the first plan must import them and say `0 to 
 Use `TF_VAR_auto_sync=false` **before** restoring a new root. Revoke or pause old downstream writers independently. Pausing the root alone cannot stop child Applications that already exist. Compare cloud resource IDs, recover credentials and state, and verify ownership before re-enabling sync. The root has no cascading-delete finalizer. Protect workload projects and durable resources independently of Terraform lifecycle controls.
 
 ## Repeat deployments from GitHub
+
+The hosted instructions here describe the pinned installer. For a fork that uses a different management commit, use the [trusted runner](#initialise-and-apply).
 
 Dispatch **Management foundation** on protected private `main` from the [administrator CLI](https://github.com/platform-factory/platform-factory/blob/main/installer/README.md#6-install-the-management-foundation-under-change-control). A manual form submission lacks the CLI's reviewed target digest and deadline. The `identity` check obtains a short-lived service account access token and verifies read access to the state bucket. Select `core` or `gitops` to plan. Only select apply after checking the change. The workflow refuses replacement and deletion plans.
 
