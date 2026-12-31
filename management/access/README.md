@@ -7,9 +7,9 @@ No laptop session or service account key is required for CI.
 | Service account | Pool and provider | Trusted event on `main` | Authority |
 | --- | --- | --- | --- |
 | `pf-deployer` | `pf-github/bootstrap` | Manual dispatch of [management.yml](../../.github/workflows/management.yml) in `platform-bootstrap` | Management Terraform, state and cluster administration |
-| `pf-image-publisher` | `pf-images/publish` | Push in `hello-world` through the pinned [reusable workflow](https://github.com/platform-factory/platform-workflows) | Writer on the `workloads` Artifact Registry repository, including all images there |
+| `pf-image-publisher` | `pf-images/publish` | Push in an [approved repository](https://github.com/platform-factory/platform-access/blob/main/images/publish.yaml) through its pinned [publish workflow](https://github.com/platform-factory/platform-workflows) | Writer on the `workloads` Artifact Registry repository, including all images there |
 
-Protect the two caller branches and workflow changes. Keep billing, downstream
+Protect every caller branch and review workflow changes. Keep billing, downstream
 project creation and IAM federation administration separate. Give the publisher
 no state or cluster privileges.
 
@@ -47,8 +47,7 @@ gcloud artifacts repositories get-iam-policy workloads --location=us-central1 --
 
 ## Exercise the GitHub path
 
-The management identity check obtains a temporary credential and verifies that
-it can list state objects without running Terraform. Inspect its summary on GitHub.
+For the [pinned installer](../README.md#repeat-deployments-from-github), the management identity check obtains a temporary credential and verifies that it can list state objects without running Terraform. Inspect its summary on GitHub.
 
 ```sh
 # From the installation readiness guide checkout, after staging the local bundle
@@ -57,16 +56,13 @@ it can list state objects without running Terraform. Inspect its summary on GitH
 gh run list -R "$TF_VAR_github_owner/platform-bootstrap" --workflow management.yml --branch main --limit 5
 ```
 
-For publishing, merge a reviewed application change or [rerun](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)
-a trusted main push that uses the currently authorised workflow SHA. A successful
-run publishes a new tag. Check the digest and scan evidence. Pull requests
-cannot publish. When upgrading the reusable workflow, [change the publish rule](https://github.com/platform-factory/platform-access#change-access)
-in platform-access first. Publishing fails for as long as the two differ.
+For image publishing, inspect a successful run on `main` first. Check the caller, workflow commit, digest and scan evidence. A pull request cannot publish. Follow the [workflow upgrade order](https://github.com/platform-factory/platform-workflows#restrict-publication) when changing a pin.
 
 ```sh
 gh run list -R "$TF_VAR_github_owner/hello-world" --branch main --event push --limit 5
-gh run rerun "$PUBLISH_RUN_ID" -R "$TF_VAR_github_owner/hello-world"
 ```
+
+**A rerun can deploy an image.** A successful publish creates a new tag. [Hello World's caller](https://github.com/platform-factory/hello-world/blob/main/.github/workflows/publish.yml) can write that tag to development. The shared tools promote tags in separate pull requests.
 
 ## Local recovery and revocation
 
@@ -83,23 +79,43 @@ This uses the local CLI identity. Local Terraform typically uses separate
 (ADC). Both can expire independently. A local test bypasses GitHub's trust
 conditions. Never copy ADC, a service account key or a bearer token into CI.
 
-**Revocation changes access.** An identity administrator can stop new exchanges
-by [disabling the affected provider](https://docs.cloud.google.com/sdk/gcloud/reference/iam/workload-identity-pools/providers/update-oidc).
-Set `PROJECT`, `POOL`, `PROVIDER` and `ACCOUNT` for just one row above.
-Inspect the account policy and copy the exact repository principal set into
-`MEMBER` before permanently removing its unconditional binding.
+**Choose the scope before revoking access.** Removing one repository's grant leaves the other publishers active. Disabling the image provider stops new exchanges for every publisher. The deployer uses a separate provider.
 
-Both rows are also recorded elsewhere, and that record can undo a change made by hand:
+Use an authorized administrator login. Confirm the management cluster context, project, account and exact member against the [reviewed configuration](https://github.com/platform-factory/platform-access/blob/main/images/publish.yaml). Keep policy output private. Pause `access-images` syncs during emergency changes. The Config Connector records below use `deletion-policy: abandon`. Removing a record stops reconciliation but leaves the Google Cloud permission in place.
 
-- **Publisher:** first delete the `publish` and `hello-world-publisher` objects in the `platform-access` namespace on the management cluster. Deleting them there leaves the access in Google Cloud, so then run the commands below. Do not sync `access-images` again until a merged change has taken `hello-world-publisher` out of its files, because a sync gives that access back. The check there requires the `publish` rule to stay. Without the other object, nobody can use the rule to act as the publisher.
-- **Deployer:** also set `github_login_disabled = true` for [`management/admin`](../README.md#owner-only-access), or the next apply there turns the login back on. That apply also puts back a binding you removed.
+### Revoke one publishing repository
+
+1. Remove only the affected `<service>-publisher` IAMPolicyMember in the `platform-access` namespace on the management cluster. Leave the shared `publish` provider and other callers in place.
+2. Set `PROJECT` to the registry project and `ACCOUNT` to `pf-image-publisher`. Read the account policy.
 
 ```sh
 SA="$ACCOUNT@$PROJECT.iam.gserviceaccount.com"
-gcloud iam workload-identity-pools providers update-oidc "$PROVIDER" --workload-identity-pool="$POOL" --location=global --project="$PROJECT" --disabled
 gcloud iam service-accounts get-iam-policy "$SA" --project="$PROJECT"
+```
+
+3. Set `MEMBER` to the exact repository principal set from the unconditional binding. Verify its repository ID, then remove that binding.
+
+```sh
 gcloud iam service-accounts remove-iam-policy-binding "$SA" --member="$MEMBER" --role=roles/iam.workloadIdentityUser --condition=None --project="$PROJECT"
 ```
+
+4. Confirm that the binding is gone and the other approved callers still have access. Before syncing again, [remove that repository's grant and provider authorization in Git](https://github.com/platform-factory/platform-access#let-a-service-publish-its-image). A sync of the old revision can restore its access.
+
+### Suspend all publishers
+
+Remove the `publish` IAMWorkloadIdentityPoolProvider record in the management cluster's `platform-access` namespace first. Set `PROJECT` to the registry project, `POOL` to `pf-images` and `PROVIDER` to `publish`. Disable the shared provider and verify its state.
+
+```sh
+gcloud iam workload-identity-pools providers update-oidc "$PROVIDER" --workload-identity-pool="$POOL" --location=global --project="$PROJECT" --disabled
+```
+
+Keep `access-images` paused. A sync can recreate the record and restore the provider. Before restoring publication, review every repository binding, the workflow pins and the [live comparison](https://github.com/platform-factory/platform-access#what-the-comparison-reads).
+
+### Suspend management deployment
+
+An owner sets `github_login_disabled = true` in [management/admin](../README.md#owner-only-access) and reviews and applies that change. To disable new exchanges immediately, use the provider command above with the **management project**, pool `pf-github` and provider `bootstrap`. Record the change in Terraform too. The next apply can re-enable the login or restore a binding removed by hand.
+
+### After revocation
 
 Cancel active runs and review audit logs. Issued tokens can remain usable until
 expiry. Local `gcloud auth revoke` and `gcloud auth application-default revoke`
